@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Features\Incidents\Services\EvidenceStorageService;
+use App\Http\Controllers\Controller;
+use App\Models\Incident;
+use App\Models\IncidentEvidence;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class IncidentEvidenceController extends Controller
+{
+    public function show(
+        Request $request,
+        Incident $incident,
+        IncidentEvidence $evidence,
+        EvidenceStorageService $storageService,
+    ): StreamedResponse {
+        abort_unless($evidence->incident_id === $incident->id, 404);
+
+        Gate::authorize('viewEvidence', $incident);
+
+        return $storageService->streamResponse($evidence, $request->boolean('inline'));
+    }
+}

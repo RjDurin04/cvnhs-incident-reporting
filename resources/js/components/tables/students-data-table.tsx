@@ -1,0 +1,179 @@
+import { router } from '@inertiajs/react';
+import { KeyRound, MoreHorizontal, Power } from 'lucide-react';
+import { useState } from 'react';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import admin from '@/routes/admin';
+import type { StudentItem } from '@/types';
+
+type Props = {
+    students: StudentItem[];
+};
+
+export function StudentsDataTable({ students }: Props) {
+    const [resetTarget, setResetTarget] = useState<StudentItem | null>(null);
+
+    if (students.length === 0) {
+        return (
+            <div className="text-muted-foreground rounded-lg border border-dashed py-10 text-center text-xs">
+                No student accounts found. Add a student or import via CSV.
+            </div>
+        );
+    }
+
+    const handleResetPassword = () => {
+        if (!resetTarget) return;
+
+        router.post(
+            admin.students.resetPassword.url({ student: resetTarget.id }),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setResetTarget(null),
+            },
+        );
+    };
+
+    const handleToggleStatus = (student: StudentItem) => {
+        router.patch(
+            admin.students.status.url({ student: student.id }),
+            {},
+            { preserveScroll: true },
+        );
+    };
+
+    return (
+        <>
+            <div className="overflow-x-auto rounded-lg border">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="text-xs">LRN (Username)</TableHead>
+                            <TableHead className="text-xs">Full Name</TableHead>
+                            <TableHead className="text-xs">Birthday</TableHead>
+                            <TableHead className="text-xs">Account Status</TableHead>
+                            <TableHead className="text-xs">Password State</TableHead>
+                            <TableHead className="text-right text-xs">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {students.map((student) => (
+                            <TableRow key={student.id}>
+                                <TableCell className="font-mono text-xs font-medium">
+                                    {student.lrn}
+                                </TableCell>
+                                <TableCell className="text-xs font-medium">
+                                    {student.full_name}
+                                </TableCell>
+                                <TableCell className="text-muted-foreground font-mono text-xs">
+                                    {student.birthday}
+                                </TableCell>
+                                <TableCell>
+                                    <Badge
+                                        variant={
+                                            student.status === 'active' ? 'default' : 'secondary'
+                                        }
+                                        className="text-[11px] capitalize"
+                                    >
+                                        {student.status}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell>
+                                    {student.must_change_password ? (
+                                        <Badge variant="outline" className="text-[11px]">
+                                            Default (Setup Pending)
+                                        </Badge>
+                                    ) : (
+                                        <Badge variant="secondary" className="text-[11px]">
+                                            Personal Password Set
+                                        </Badge>
+                                    )}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 w-7 p-0"
+                                                aria-label={`Actions for ${student.full_name}`}
+                                            >
+                                                <MoreHorizontal className="size-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                onClick={() => setResetTarget(student)}
+                                            >
+                                                <KeyRound className="mr-2 size-3.5" />
+                                                Reset to Default Password
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() => handleToggleStatus(student)}
+                                            >
+                                                <Power className="mr-2 size-3.5" />
+                                                {student.status === 'active'
+                                                    ? 'Deactivate Account'
+                                                    : 'Activate Account'}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+
+            <AlertDialog
+                open={resetTarget !== null}
+                onOpenChange={(open) => !open && setResetTarget(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base">
+                            Reset Student Password?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs leading-relaxed">
+                            This will reset <strong>{resetTarget?.full_name}</strong> (LRN:{' '}
+                            <span className="font-mono">{resetTarget?.lrn}</span>) back to their
+                            default password (<span className="font-mono">lastname_yyyymmdd</span>)
+                            and revoke their active sessions. They will be prompted to create a new
+                            password on their next login.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleResetPassword}>
+                            Reset Password
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
+    );
+}

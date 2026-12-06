@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Features\Students\Data;
+
+use App\Enums\UserStatus;
+use App\Models\StudentProfile;
+use Carbon\CarbonInterface;
+use Spatie\LaravelData\Attributes\MapOutputName;
+use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Mappers\SnakeCaseMapper;
+
+#[MapOutputName(SnakeCaseMapper::class)]
+class StudentData extends Data
+{
+    public function __construct(
+        public int $id,
+        public int $userId,
+        public string $lrn,
+        public string $firstName,
+        public ?string $middleName,
+        public string $lastName,
+        public ?string $suffix,
+        public string $fullName,
+        public string $birthday,
+        public UserStatus $status,
+        public bool $mustChangePassword,
+        public ?string $createdAt,
+    ) {}
+
+    public static function fromModel(StudentProfile $profile): self
+    {
+        $profile->loadMissing('user');
+        $user = $profile->user;
+
+        $status = $user->status instanceof UserStatus
+            ? $user->status
+            : UserStatus::from((string) $user->status);
+
+        $createdAt = $profile->created_at instanceof CarbonInterface
+            ? $profile->created_at->toISOString()
+            : $profile->created_at;
+
+        $birthday = $profile->birthday instanceof CarbonInterface
+            ? $profile->birthday->format('Y-m-d')
+            : (string) $profile->birthday;
+
+        return new self(
+            id: $profile->id,
+            userId: $profile->user_id,
+            lrn: $profile->lrn,
+            firstName: $profile->first_name,
+            middleName: $profile->middle_name,
+            lastName: $profile->last_name,
+            suffix: $profile->suffix,
+            fullName: $profile->fullName(),
+            birthday: $birthday,
+            status: $status,
+            mustChangePassword: (bool) $user->must_change_password,
+            createdAt: $createdAt,
+        );
+    }
+}
