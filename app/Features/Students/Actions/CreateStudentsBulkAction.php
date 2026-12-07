@@ -2,47 +2,133 @@
 
 namespace App\Features\Students\Actions;
 
+use App\Enums\UserStatus;
 use App\Features\Students\Data\CsvPreviewRowData;
+use App\Features\Students\Services\StudentDefaultPasswordService;
+use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AuthAudit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class CreateStudentsBulkAction
 {
+    public const SYNC_IMPORT_LIMIT = 50;
+
     public function __construct(
-        private readonly CreateStudentAction $createStudent,
+        private readonly StudentDefaultPasswordService $passwordService,
     ) {}
 
     /**
      * @param  array<int, CsvPreviewRowData>  $rows
      * @return array{created: int, skipped: int}
      */
-    public function execute(array $rows, ?User $actor = null): array
+    public function execute(array $rows, ?User $actor = null, int $preSkippedCount = 0): array
     {
         $validRows = array_values(array_filter(
             $rows,
             fn (CsvPreviewRowData $row): bool => $row->status === 'valid',
         ));
 
-        $skipped = count($rows) - count($validRows);
+        $skipped = $preSkippedCount + (count($rows) - count($validRows));
         $created = 0;
 
+        $studentRole = Role::findOrCreate('student', 'web');
+
         foreach (array_chunk($validRows, 100) as $chunk) {
-            DB::transaction(function () use ($chunk, $actor, &$created): void {
+            $chunkLrns = array_map(fn (CsvPreviewRowData $row): string => $row->lrn, $chunk);
+
+            // Idempotency guard for retries or concurrent imports
+            $existingUserLrns = User::query()
+                ->whereIn('lrn', $chunkLrns)
+                ->pluck('lrn')
+                ->flip()
+                ->all();
+
+            $existingProfileLrns = StudentProfile::query()
+                ->whereIn('lrn', $chunkLrns)
+                ->pluck('lrn')
+                ->flip()
+                ->all();
+
+            $now = now();
+
+            DB::transaction(function () use (
+                $chunk,
+                $existingUserLrns,
+                $existingProfileLrns,
+                $studentRole,
+                $actor,
+                $now,
+                &$created,
+                &$skipped,
+            ): void {
+                $rolePivotRows = [];
+                $profileRows = [];
+
                 foreach ($chunk as $row) {
-                    $this->createStudent->execute([
+                    if (isset($existingUserLrns[$row->lrn]) || isset($existingProfileLrns[$row->lrn])) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    $displayName = trim(collect([
+                        $row->firstName,
+                        $row->middleName,
+                        $row->lastName,
+                        $row->suffix,
+                    ])->filter()->implode(' '));
+
+                    $defaultPassword = $this->passwordService->generate($row->lastName, $row->birthday);
+
+                    $user = User::query()->create([
+                        'name' => $displayName,
+                        'email' => null,
+                        'lrn' => $row->lrn,
+                        'password' => $defaultPassword,
+                        'must_change_password' => true,
+                        'email_verified_at' => $now,
+                        'status' => UserStatus::Active,
+                        'remember_token' => Str::random(60),
+                    ]);
+
+                    $rolePivotRows[] = [
+                        'role_id' => $studentRole->getKey(),
+                        'model_type' => User::class,
+                        'model_id' => $user->getKey(),
+                    ];
+
+                    $profileRows[] = [
+                        'user_id' => $user->getKey(),
                         'lrn' => $row->lrn,
                         'first_name' => $row->firstName,
                         'middle_name' => $row->middleName,
                         'last_name' => $row->lastName,
                         'suffix' => $row->suffix,
                         'birthday' => $row->birthday,
-                    ], $actor, recordAudit: false);
+                        'created_by' => $actor?->getKey(),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
 
                     $created++;
                 }
+
+                if ($rolePivotRows !== []) {
+                    DB::table(config('permission.table_names.model_has_roles', 'model_has_roles'))
+                        ->insert($rolePivotRows);
+                }
+
+                if ($profileRows !== []) {
+                    StudentProfile::query()->insert($profileRows);
+                }
             });
         }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         AuthAudit::record('student_bulk_import_completed', [
             'actor' => $actor,

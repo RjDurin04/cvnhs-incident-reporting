@@ -82,7 +82,7 @@ export default function AdminLogin({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-muted-foreground flex items-center justify-between text-xs">
+                        <div className="text-muted-foreground flex flex-col items-center justify-between gap-2 text-xs sm:flex-row">
                             <TextLink href={home()}>Back to Home</TextLink>
                             <TextLink href={login()}>Student LRN Login</TextLink>
                         </div>

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { KeyRound, MoreHorizontal, Power } from 'lucide-react';
+import { Calendar, KeyRound, MoreHorizontal, Power } from 'lucide-react';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -68,7 +69,73 @@ export function StudentsDataTable({ students }: Props) {
 
     return (
         <>
-            <div className="overflow-x-auto rounded-lg border">
+            {/* Mobile-first card list (< md) */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+                {students.map((student) => (
+                    <Card key={student.id} className="gap-0 py-0">
+                        <CardContent className="space-y-2.5 p-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold">
+                                        {student.full_name}
+                                    </p>
+                                    <p className="text-muted-foreground font-mono text-xs">
+                                        LRN: {student.lrn}
+                                    </p>
+                                </div>
+                                <Badge
+                                    variant={student.status === 'active' ? 'default' : 'secondary'}
+                                    className="shrink-0 text-[11px] capitalize"
+                                >
+                                    {student.status}
+                                </Badge>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-muted-foreground inline-flex items-center gap-1 font-mono">
+                                    <Calendar className="size-3.5" />
+                                    {student.birthday}
+                                </span>
+                                {student.must_change_password ? (
+                                    <Badge variant="outline" className="text-[11px]">
+                                        Default Password
+                                    </Badge>
+                                ) : (
+                                    <Badge variant="secondary" className="text-[11px]">
+                                        Password Set
+                                    </Badge>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-9 gap-1.5 text-xs"
+                                    onClick={() => setResetTarget(student)}
+                                >
+                                    <KeyRound className="size-3.5" />
+                                    Reset Password
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-9 gap-1.5 text-xs"
+                                    onClick={() => handleToggleStatus(student)}
+                                >
+                                    <Power className="size-3.5" />
+                                    {student.status === 'active' ? 'Deactivate' : 'Activate'}
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+
+            {/* Desktop table (>= md) */}
+            <div className="hidden overflow-x-auto rounded-lg border md:block">
                 <Table>
                     <TableHeader>
                         <TableRow>

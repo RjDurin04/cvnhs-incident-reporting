@@ -1,10 +1,18 @@
 import {
     AlertTriangle,
+    Ban,
+    CigaretteOff,
+    DoorOpen,
+    Flame,
     Hammer,
+    HeartHandshake,
     HelpCircle,
     Laptop,
+    MessageSquareWarning,
     PackageX,
+    Scale,
     ShieldAlert,
+    ShieldOff,
     UserX,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +21,18 @@ import type { IncidentCategoryValue } from '@/types';
 
 const CATEGORY_META: Record<IncidentCategoryValue, { label: string; icon: typeof ShieldAlert }> = {
     bullying: { label: 'Bullying', icon: ShieldAlert },
+    cyber_incident: { label: 'Cyber Incident', icon: Laptop },
     physical_violence: { label: 'Physical Violence', icon: AlertTriangle },
+    verbal_emotional_abuse: { label: 'Verbal / Emotional Abuse', icon: MessageSquareWarning },
+    sexual_harassment: { label: 'Sexual Harassment / Abuse', icon: ShieldOff },
+    discrimination: { label: 'Discrimination', icon: Scale },
     theft: { label: 'Theft', icon: PackageX },
     vandalism: { label: 'Vandalism', icon: Hammer },
-    cyber_incident: { label: 'Cyber Incident', icon: Laptop },
+    weapons_contraband: { label: 'Weapons / Contraband', icon: Ban },
+    substance_abuse: { label: 'Smoking / Substance Abuse', icon: CigaretteOff },
+    self_harm_mental_health: { label: 'Mental Health / Self-Harm', icon: HeartHandshake },
+    truancy_cutting_classes: { label: 'Cutting / Trespassing', icon: DoorOpen },
+    facility_safety_hazard: { label: 'Facility / Safety Hazard', icon: Flame },
     student_misconduct: { label: 'Student Misconduct', icon: UserX },
     other_safety_concern: { label: 'Other Safety Concern', icon: HelpCircle },
 };

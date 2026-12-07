@@ -14,6 +14,7 @@ import {
     SectionCardContent,
     SectionCardHeader,
 } from '@/components/common/section-card';
+import { CvnhsLogo } from '@/components/cvnhs-logo';
 import { IncidentsDataTable } from '@/components/tables/incidents-data-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,49 +52,58 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
         <>
             <Head title="Care Center Dashboard" />
             <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                        <h1 className="text-lg font-semibold tracking-tight">
-                            Care Center Dashboard
-                        </h1>
-                        <p className="text-muted-foreground text-xs">
-                            Catubig Valley National High School — Incident monitoring, student
-                            safety triage, and account provisioning.
-                        </p>
+                <div className="animate-fade-up border-primary/15 bg-gradient-to-r from-primary/10 via-secondary/40 to-card flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                        <CvnhsLogo size="md" />
+                        <div className="space-y-0.5">
+                            <h1 className="text-lg font-semibold tracking-tight">
+                                Care Center Dashboard
+                            </h1>
+                            <p className="text-muted-foreground text-xs">
+                                Catubig Valley National High School — Incident monitoring, student
+                                safety triage, and account provisioning.
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                         <Button variant="outline" size="sm" asChild className="gap-1.5">
                             <Link href={admin.students.index()}>
                                 <GraduationCap className="size-3.5" />
-                                Manage Students
+                                Students
                             </Link>
                         </Button>
-                        <Button size="sm" asChild className="gap-1.5">
+                        <Button size="sm" asChild className="gap-1.5 shadow-xs">
                             <Link href={admin.incidents.index()}>
                                 <ShieldAlert className="size-3.5" />
-                                All Incident Reports
+                                All Reports
                             </Link>
                         </Button>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {statCards.map((item) => (
-                        <Card key={item.label} className="gap-1.5 rounded-lg py-3">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                    {statCards.map((item, idx) => (
+                        <Card
+                            key={item.label}
+                            className="card-interactive animate-fade-up border-primary/15 gap-1.5 rounded-lg py-3"
+                            style={{ animationDelay: `${idx * 50}ms` }}
+                        >
                             <CardHeader className="flex flex-row items-center justify-between space-y-0">
                                 <CardTitle className="text-xs font-medium">{item.label}</CardTitle>
-                                <item.icon className="text-muted-foreground size-4 shrink-0" />
+                                <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-md">
+                                    <item.icon className="size-4 shrink-0" />
+                                </div>
                             </CardHeader>
                             <CardContent>
-                                <div className="text-xl font-semibold">{item.value}</div>
+                                <div className="text-xl font-bold sm:text-2xl">{item.value}</div>
                             </CardContent>
                         </Card>
                     ))}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <SectionCard className="lg:col-span-4">
+                    <SectionCard className="animate-fade-up animate-delay-150 border-primary/15 lg:col-span-4">
                         <SectionCardHeader
                             title="Reports by Category"
                             description="Distribution across safety concern categories"
@@ -103,7 +113,7 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                                 {categoryBreakdown.map((item) => (
                                     <li
                                         key={item.category}
-                                        className="flex items-center justify-between gap-2 text-xs"
+                                        className="hover:bg-secondary/40 flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs transition-colors"
                                     >
                                         <IncidentCategoryBadge category={item.category} />
                                         <span className="font-mono font-semibold">
@@ -115,7 +125,7 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                         </SectionCardContent>
                     </SectionCard>
 
-                    <SectionCard className="lg:col-span-8">
+                    <SectionCard className="animate-fade-up animate-delay-225 border-primary/15 lg:col-span-8">
                         <SectionCardHeader
                             title="Recent Incident Reports"
                             description="Latest submissions requiring Care Center attention"

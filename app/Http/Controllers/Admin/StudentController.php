@@ -9,6 +9,7 @@ use App\Features\Students\Actions\ResetStudentPasswordAction;
 use App\Features\Students\Actions\ToggleStudentStatusAction;
 use App\Features\Students\Data\CsvPreviewRowData;
 use App\Features\Students\Data\StudentData;
+use App\Features\Students\Jobs\ImportStudentsJob;
 use App\Features\Students\Queries\AdminStudentIndexQuery;
 use App\Features\Students\Services\StudentCsvParser;
 use App\Http\Controllers\Controller;
@@ -86,9 +87,43 @@ class StudentController extends Controller
         Gate::authorize('create', StudentProfile::class);
 
         $parsed = $parser->parse($request->file('csv_file'));
-        $result = $bulkCreate->execute($parsed['rows'], $request->user());
+        $validRows = array_values(array_filter(
+            $parsed['rows'],
+            fn (CsvPreviewRowData $row): bool => $row->status === 'valid',
+        ));
+        $skippedCount = count($parsed['rows']) - count($validRows);
 
         $request->session()->forget('student_import_preview');
+
+        if (count($validRows) > CreateStudentsBulkAction::SYNC_IMPORT_LIMIT) {
+            $payload = array_map(
+                fn (CsvPreviewRowData $row): array => [
+                    'row_number' => $row->rowNumber,
+                    'lrn' => $row->lrn,
+                    'first_name' => $row->firstName,
+                    'middle_name' => $row->middleName,
+                    'last_name' => $row->lastName,
+                    'suffix' => $row->suffix,
+                    'birthday' => $row->birthday,
+                ],
+                $validRows,
+            );
+
+            ImportStudentsJob::dispatch($payload, $request->user()?->getKey(), $skippedCount);
+
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => sprintf(
+                    'Queued %d student account(s) for background creation (%d skipped). Refresh shortly to view newly created accounts.',
+                    count($validRows),
+                    $skippedCount,
+                ),
+            ]);
+
+            return redirect()->route('admin.students.index');
+        }
+
+        $result = $bulkCreate->execute($parsed['rows'], $request->user());
 
         Inertia::flash('toast', [
             'type' => $result['created'] > 0 ? 'success' : 'warning',

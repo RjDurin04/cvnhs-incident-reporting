@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const MAX_FILES = 5;
+const MAX_COMBINED_BYTES = 50 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_OTHER_BYTES = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
@@ -31,6 +32,8 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
     const [localError, setLocalError] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
 
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+
     const handleFiles = (incomingList: FileList | null) => {
         if (!incomingList) {
             return;
@@ -39,6 +42,7 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
         setLocalError(null);
         const incoming = Array.from(incomingList);
         const nextFiles = [...files];
+        let runningTotal = totalBytes;
 
         for (const file of incoming) {
             if (nextFiles.length >= MAX_FILES) {
@@ -62,11 +66,17 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
                 continue;
             }
 
+            if (runningTotal + file.size > MAX_COMBINED_BYTES) {
+                setLocalError('Combined supporting files must not exceed 50 MB per report.');
+                continue;
+            }
+
             const duplicate = nextFiles.some(
                 (existing) => existing.name === file.name && existing.size === file.size,
             );
             if (!duplicate) {
                 nextFiles.push(file);
+                runningTotal += file.size;
             }
         }
 
@@ -116,7 +126,7 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
                     if (!disabled) handleFiles(e.dataTransfer.files);
                 }}
                 className={cn(
-                    'flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-5 text-center transition-colors',
+                    'flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-5 text-center transition-colors',
                     isDragging
                         ? 'border-primary bg-primary/5'
                         : 'border-border hover:border-primary/60 hover:bg-muted/30',
@@ -125,12 +135,11 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
             >
                 <UploadCloud className="text-muted-foreground size-6" />
                 <div className="text-xs">
-                    <span className="font-medium">Click to attach</span> or drag and drop photos,
+                    <span className="font-medium">Tap to upload</span> or drag and drop photos,
                     videos, or documents
                 </div>
                 <p className="text-muted-foreground text-[11px]">
-                    Optional · Up to 5 files (JPG, PNG, WEBP, PDF, DOCX, TXT up to 10 MB; MP4, WEBM,
-                    MOV up to 50 MB)
+                    Optional · Up to {MAX_FILES} files · 50 MB total ({formatSize(totalBytes)} used)
                 </p>
             </button>
 
@@ -162,7 +171,7 @@ export function EvidenceUploader({ files, onChange, error, disabled = false }: P
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 w-7 p-0"
+                                className="min-h-9 min-w-9 p-0 sm:h-7 sm:min-h-0 sm:w-7 sm:min-w-0"
                                 onClick={() => removeFile(index)}
                                 aria-label={`Remove ${file.name}`}
                             >

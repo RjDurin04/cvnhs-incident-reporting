@@ -1,9 +1,17 @@
 export type IncidentCategoryValue =
     | 'bullying'
+    | 'cyber_incident'
     | 'physical_violence'
+    | 'verbal_emotional_abuse'
+    | 'sexual_harassment'
+    | 'discrimination'
     | 'theft'
     | 'vandalism'
-    | 'cyber_incident'
+    | 'weapons_contraband'
+    | 'substance_abuse'
+    | 'self_harm_mental_health'
+    | 'truancy_cutting_classes'
+    | 'facility_safety_hazard'
     | 'student_misconduct'
     | 'other_safety_concern';
 

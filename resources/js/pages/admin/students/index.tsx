@@ -74,7 +74,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                         <Button variant="outline" size="sm" asChild className="gap-1.5">
                             <a href={admin.students.template.url()}>
                                 <Download className="size-3.5" />
@@ -88,9 +88,13 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                             onClick={() => setImportOpen(true)}
                         >
                             <FileSpreadsheet className="size-3.5" />
-                            Bulk Import CSV
+                            Bulk Import
                         </Button>
-                        <Button size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
+                        <Button
+                            size="sm"
+                            className="col-span-2 gap-1.5 sm:col-span-1"
+                            onClick={() => setCreateOpen(true)}
+                        >
                             <UserPlus className="size-3.5" />
                             Add Student
                         </Button>

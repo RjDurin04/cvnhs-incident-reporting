@@ -54,48 +54,50 @@ class IncidentCsvExporter
                 'Description',
             ]);
 
-            $this->query->buildQuery($filters)->chunk(200, function ($incidents) use ($handle): void {
-                /** @var Incident $incident */
-                foreach ($incidents as $incident) {
-                    $category = $incident->category instanceof IncidentCategory
-                        ? $incident->category->label()
-                        : (string) $incident->category;
+            $query = $this->query
+                ->buildQuery($filters)
+                ->reorder();
 
-                    $status = $incident->status instanceof IncidentStatus
-                        ? $incident->status->label()
-                        : (string) $incident->status;
+            /** @var Incident $incident */
+            foreach ($query->lazyByIdDesc(200, 'incidents.id', 'id') as $incident) {
+                $category = $incident->category instanceof IncidentCategory
+                    ? $incident->category->label()
+                    : (string) $incident->category;
 
-                    $reporterName = $incident->is_anonymous
-                        ? 'Anonymous Student'
-                        : ($incident->reporter->name ?? 'Unknown Student');
+                $status = $incident->status instanceof IncidentStatus
+                    ? $incident->status->label()
+                    : (string) $incident->status;
 
-                    $reporterLrn = $incident->is_anonymous
-                        ? ''
-                        : ($incident->reporter->lrn ?? '');
+                $reporterName = $incident->is_anonymous
+                    ? 'Anonymous Student'
+                    : ($incident->reporter->name ?? 'Unknown Student');
 
-                    $submittedAt = $incident->created_at instanceof CarbonInterface
-                        ? $incident->created_at->format('Y-m-d H:i')
-                        : (string) ($incident->created_at ?? '');
+                $reporterLrn = $incident->is_anonymous
+                    ? ''
+                    : ($incident->reporter->lrn ?? '');
 
-                    $occurredAt = $incident->occurred_at instanceof CarbonInterface
-                        ? $incident->occurred_at->format('Y-m-d H:i')
-                        : (string) $incident->occurred_at;
+                $submittedAt = $incident->created_at instanceof CarbonInterface
+                    ? $incident->created_at->format('Y-m-d H:i')
+                    : (string) ($incident->created_at ?? '');
 
-                    fputcsv($handle, [
-                        $this->safeCsvCell($incident->reference_code),
-                        $this->safeCsvCell($submittedAt),
-                        $this->safeCsvCell($occurredAt),
-                        $this->safeCsvCell($category),
-                        $this->safeCsvCell($status),
-                        $this->safeCsvCell($incident->location),
-                        $incident->is_anonymous ? 'Yes' : 'No',
-                        $this->safeCsvCell($reporterName),
-                        $this->safeCsvCell($reporterLrn),
-                        (string) ($incident->evidences_count ?? 0),
-                        $this->safeCsvCell($incident->description),
-                    ]);
-                }
-            });
+                $occurredAt = $incident->occurred_at instanceof CarbonInterface
+                    ? $incident->occurred_at->format('Y-m-d H:i')
+                    : (string) $incident->occurred_at;
+
+                fputcsv($handle, [
+                    $this->safeCsvCell($incident->reference_code),
+                    $this->safeCsvCell($submittedAt),
+                    $this->safeCsvCell($occurredAt),
+                    $this->safeCsvCell($category),
+                    $this->safeCsvCell($status),
+                    $this->safeCsvCell($incident->location),
+                    $incident->is_anonymous ? 'Yes' : 'No',
+                    $this->safeCsvCell($reporterName),
+                    $this->safeCsvCell($reporterLrn),
+                    (string) ($incident->evidences_count ?? 0),
+                    $this->safeCsvCell($incident->description),
+                ]);
+            }
 
             fclose($handle);
         }, $filename, [

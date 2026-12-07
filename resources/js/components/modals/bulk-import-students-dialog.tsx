@@ -132,7 +132,8 @@ export function BulkImportStudentsDialog({ open, onOpenChange, importPreview }: 
                             </p>
                             <p className="text-muted-foreground text-[11px]">
                                 Default password is generated as{' '}
-                                <span className="font-mono">lastname_yyyymmdd</span>.
+                                <span className="font-mono">lastname_yyyymmdd</span>. Imports over
+                                50 students run automatically in the background queue.
                             </p>
                         </div>
 

@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Download, RotateCcw, Search } from 'lucide-react';
+import { Download, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { PaginationControls } from '@/components/blocks/pagination-controls';
 import {
@@ -8,6 +8,7 @@ import {
     SectionCardHeader,
 } from '@/components/common/section-card';
 import { IncidentsDataTable } from '@/components/tables/incidents-data-table';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -54,6 +55,11 @@ export default function AdminIncidentsIndex({
     const [anonymity, setAnonymity] = useState(filters.anonymity);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+    const activeFilterCount = [category, status, anonymity, dateFrom, dateTo].filter(
+        (v) => v !== '' && v !== 'all',
+    ).length;
 
     const buildQuery = (overrides: Partial<Filters> = {}) => {
         const merged = {
@@ -146,16 +152,42 @@ export default function AdminIncidentsIndex({
                                     <Input
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
-                                        placeholder="Search reference code, location, description, or named student LRN/name..."
+                                        placeholder="Search reference, location, description, or named student..."
                                         className="pl-8"
                                     />
                                 </div>
-                                <Button type="submit" size="sm" className="sm:w-28">
-                                    Search
-                                </Button>
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="flex-1 gap-1.5 md:hidden"
+                                        onClick={() => setShowMobileFilters((prev) => !prev)}
+                                    >
+                                        <SlidersHorizontal className="size-3.5" />
+                                        Filters
+                                        {activeFilterCount > 0 && (
+                                            <Badge
+                                                variant="secondary"
+                                                className="px-1.5 text-[10px]"
+                                            >
+                                                {activeFilterCount}
+                                            </Badge>
+                                        )}
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        className="flex-1 sm:w-28 sm:flex-none"
+                                    >
+                                        Search
+                                    </Button>
+                                </div>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                            <div
+                                className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-1 gap-3 sm:grid-cols-2 md:grid lg:grid-cols-5`}
+                            >
                                 <div className="space-y-1">
                                     <Label className="text-xs">Status</Label>
                                     <Select

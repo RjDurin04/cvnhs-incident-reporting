@@ -235,16 +235,21 @@ export default function CreateIncident({ categories }: Props) {
                             )}
                         </SectionCardContent>
 
-                        <SectionCardFooter className="justify-between gap-2">
+                        <SectionCardFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
                             <Button
                                 type="button"
                                 variant="outline"
+                                className="w-full sm:w-auto"
                                 onClick={() => router.visit(dashboard())}
                                 disabled={processing}
                             >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={processing} className="gap-1.5">
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="w-full gap-1.5 sm:w-auto"
+                            >
                                 {processing ? <Spinner /> : <Send className="size-3.5" />}
                                 Submit Report
                             </Button>

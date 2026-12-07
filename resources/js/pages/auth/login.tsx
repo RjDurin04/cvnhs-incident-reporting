@@ -1,9 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
 import { FormField } from '@/components/forms/form-field';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -71,17 +69,7 @@ export default function Login({ status }: Props) {
                             </Button>
                         </div>
 
-                        <Alert>
-                            <ShieldCheck className="size-4" />
-                            <AlertDescription className="text-xs leading-relaxed">
-                                First time signing in? Use your 12-digit LRN and default password{' '}
-                                <span className="font-mono font-medium">lastname_yyyymmdd</span>{' '}
-                                (e.g., <span className="font-mono">diaz_20021225</span>). Need help?
-                                Visit the CVNHS Care Center.
-                            </AlertDescription>
-                        </Alert>
-
-                        <div className="text-muted-foreground flex items-center justify-between text-xs">
+                        <div className="text-muted-foreground flex flex-col items-center justify-between gap-2 text-xs sm:flex-row">
                             <TextLink href={home()}>Back to Home</TextLink>
                             <TextLink href={admin.login()}>Care Center / Admin Login</TextLink>
                         </div>

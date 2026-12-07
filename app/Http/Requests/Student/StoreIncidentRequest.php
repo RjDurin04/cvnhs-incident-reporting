@@ -5,10 +5,14 @@ namespace App\Http\Requests\Student;
 use App\Enums\IncidentCategory;
 use App\Enums\Permission;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreIncidentRequest extends FormRequest
 {
+    public const MAX_COMBINED_EVIDENCE_BYTES = 52_428_800; // 50 MB total per submission
+
     public function authorize(): bool
     {
         return $this->user()?->can(Permission::SubmitIncidents->value) ?? false;
@@ -31,6 +35,37 @@ class StoreIncidentRequest extends FormRequest
                 'max:51200',
                 'mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain',
             ],
+        ];
+    }
+
+    /**
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $files = $this->file('evidences', []);
+
+                if (! is_array($files) || $files === []) {
+                    return;
+                }
+
+                $totalBytes = 0;
+
+                foreach ($files as $file) {
+                    if ($file instanceof UploadedFile) {
+                        $totalBytes += (int) $file->getSize();
+                    }
+                }
+
+                if ($totalBytes > self::MAX_COMBINED_EVIDENCE_BYTES) {
+                    $validator->errors()->add(
+                        'evidences',
+                        'Combined supporting files must not exceed 50 MB per report.',
+                    );
+                }
+            },
         ];
     }
 

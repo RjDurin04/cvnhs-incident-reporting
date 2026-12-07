@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserStatus;
+use App\Features\Students\Jobs\ImportStudentsJob;
 use App\Features\Students\Services\StudentDefaultPasswordService;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -8,6 +9,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -137,4 +139,25 @@ test('admin can download sample CSV template', function (): void {
     $response->assertOk();
     expect($response->streamedContent())
         ->toContain('LRN,firstname,"middle name",lastname,suffix,birthday');
+});
+
+test('large CSV imports above synchronous threshold dispatch a queued job', function (): void {
+    Queue::fake();
+    $admin = adminActor();
+
+    $lines = ['LRN,firstname,middle name,lastname,suffix,birthday'];
+    for ($i = 1; $i <= 55; $i++) {
+        $lrn = str_pad((string) (200000000000 + $i), 12, '0', STR_PAD_LEFT);
+        $lines[] = "{$lrn},Student{$i},,Lastname{$i},,2007-04-10";
+    }
+
+    $file = UploadedFile::fake()->createWithContent('large-batch.csv', implode("\n", $lines));
+
+    $this->actingAs($admin)
+        ->post(route('admin.students.import.commit'), ['csv_file' => $file])
+        ->assertRedirect(route('admin.students.index'));
+
+    Queue::assertPushed(ImportStudentsJob::class, function (ImportStudentsJob $job): bool {
+        return count($job->validRows) === 55;
+    });
 });

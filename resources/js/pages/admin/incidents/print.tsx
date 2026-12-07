@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { CvnhsLogo } from '@/components/cvnhs-logo';
 import { Button } from '@/components/ui/button';
 import admin from '@/routes/admin';
 import type { IncidentDetail } from '@/types';
@@ -38,21 +39,24 @@ export default function AdminIncidentPrint({ incident, generatedAt }: Props) {
                         </Button>
                     </div>
 
-                    <header className="border-b-2 border-neutral-900 pb-4">
-                        <p className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
-                            Catubig Valley National High School — Care Center
-                        </p>
-                        <h1 className="mt-1 text-xl font-bold">
-                            Official School Incident Report Record
-                        </h1>
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
-                            <span>
-                                Reference:{' '}
-                                <strong className="font-mono text-neutral-950">
-                                    {incident.reference_code}
-                                </strong>
-                            </span>
-                            <span>Printed: {generatedAt}</span>
+                    <header className="flex items-center gap-4 border-b-2 border-emerald-900 pb-4">
+                        <CvnhsLogo size="lg" className="ring-emerald-900/20" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">
+                                Catubig Valley National High School — Care Center
+                            </p>
+                            <h1 className="mt-0.5 text-xl font-bold">
+                                Official School Incident Report Record
+                            </h1>
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
+                                <span>
+                                    Reference:{' '}
+                                    <strong className="font-mono text-neutral-950">
+                                        {incident.reference_code}
+                                    </strong>
+                                </span>
+                                <span>Printed: {generatedAt}</span>
+                            </div>
                         </div>
                     </header>
 

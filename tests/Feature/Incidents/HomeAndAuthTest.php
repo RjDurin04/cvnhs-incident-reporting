@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\IncidentCategory;
 use App\Enums\UserStatus;
 use App\Features\Students\Actions\CreateStudentAction;
 use App\Models\User;
@@ -19,7 +20,7 @@ test('home page renders CVNHS incident reporting landing page instead of Laravel
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('welcome')
-            ->has('categories', 7),
+            ->has('categories', count(IncidentCategory::cases())),
         );
 });
 
