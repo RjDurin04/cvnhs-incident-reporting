@@ -1,16 +1,20 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, Lock, MapPin, Printer, UserRound } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { Head, useForm } from '@inertiajs/react';
+import {
+    CheckCircle2,
+    Circle,
+    CircleDot,
+    Gavel,
+    Lock,
+    MapPin,
+    Printer,
+    ShieldCheck,
+} from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { EvidenceViewer } from '@/components/blocks/evidence-viewer';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
 import { IncidentStatusBadge } from '@/components/blocks/incident-status-badge';
-import {
-    SectionCard,
-    SectionCardContent,
-    SectionCardHeader,
-} from '@/components/common/section-card';
 import { FormField } from '@/components/forms/form-field';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -28,14 +32,24 @@ type Props = {
     incident: IncidentDetail;
 };
 
+const STATUS_ORDER: Record<IncidentStatusValue, number> = {
+    submitted: 0,
+    under_review: 1,
+    investigating: 2,
+    resolved: 3,
+    dismissed: 3,
+};
+
 export default function AdminIncidentShow({ incident }: Props) {
+    const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
+
+    useEffect(() => {
+        setHeaderActionsEl(document.getElementById('app-header-actions'));
+    }, []);
+
     const statusForm = useForm<{ status: IncidentStatusValue | ''; remarks: string }>({
         status: incident.allowed_transitions[0]?.value ?? '',
         remarks: '',
-    });
-
-    const noteForm = useForm({
-        body: '',
     });
 
     const formatDateTime = (iso: string | null) => {
@@ -43,6 +57,15 @@ export default function AdminIncidentShow({ incident }: Props) {
         return new Date(iso).toLocaleString(undefined, {
             dateStyle: 'medium',
             timeStyle: 'short',
+        });
+    };
+
+    const formatDateOnly = (iso: string | null) => {
+        if (!iso) return '—';
+        return new Date(iso).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
         });
     };
 
@@ -54,299 +77,354 @@ export default function AdminIncidentShow({ incident }: Props) {
         });
     };
 
-    const handleNoteSubmit = (e: FormEvent) => {
-        e.preventDefault();
-        noteForm.post(admin.incidents.notes.url({ incident: incident.reference_code }), {
-            preserveScroll: true,
-            onSuccess: () => noteForm.reset(),
-        });
+    const currentStepIndex = STATUS_ORDER[incident.status] ?? 0;
+    const isDismissed = incident.status === 'dismissed';
+
+    const timelineSteps: Array<{
+        key: IncidentStatusValue;
+        stepNumber: number;
+        title: string;
+    }> = [
+        { key: 'submitted', stepNumber: 1, title: 'Incident Report Filed' },
+        { key: 'under_review', stepNumber: 2, title: 'Under Review' },
+        { key: 'investigating', stepNumber: 3, title: 'Investigating' },
+        {
+            key: isDismissed ? 'dismissed' : 'resolved',
+            stepNumber: 4,
+            title: isDismissed ? 'Case Dismissed' : 'Decision & Resolution',
+        },
+    ];
+
+    const getStepTimestamp = (stepKey: IncidentStatusValue) => {
+        const log = incident.status_logs.find((entry) => entry.to_status === stepKey);
+        return log ? formatDateOnly(log.created_at) : null;
     };
 
     return (
         <>
             <Head title={`Case ${incident.reference_code} — Care Center`} />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="font-mono text-base font-bold sm:text-lg">
-                                {incident.reference_code}
-                            </h1>
-                            <IncidentStatusBadge status={incident.status} />
-                            <IncidentCategoryBadge category={incident.category} />
-                            {incident.is_anonymous && (
-                                <Badge variant="outline" className="gap-1">
-                                    <Lock className="size-3" />
-                                    Anonymous Report
-                                </Badge>
-                            )}
-                        </div>
-                        <p className="text-muted-foreground text-xs">
-                            Submitted {formatDateTime(incident.created_at)}
-                        </p>
-                    </div>
+            {headerActionsEl &&
+                createPortal(
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        asChild
+                        className="h-7 gap-1 px-2.5 text-xs"
+                    >
+                        <a
+                            href={admin.incidents.print.url({
+                                incident: incident.reference_code,
+                            })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Printer className="size-3" />
+                            Print / PDF
+                        </a>
+                    </Button>,
+                    headerActionsEl,
+                )}
+            <div className="bg-background flex flex-1 flex-col lg:absolute lg:inset-0 lg:flex-row lg:overflow-hidden">
+                {/* Left Pane: Independently scrollable Incident Details feed */}
+                <div className="min-w-0 flex-1 divide-y lg:h-full lg:overflow-y-auto lg:overscroll-contain">
+                    {/* Incident Metadata List View */}
+                    <section className="px-4 py-3">
+                        <h2 className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                            <ShieldCheck className="size-3.5" />
+                            Incident Metadata
+                        </h2>
+                        <dl className="divide-border/60 divide-y text-xs sm:text-[13px]">
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Reporter:
+                                </dt>
+                                <dd className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:col-span-8">
+                                    {incident.is_anonymous ? (
+                                        <span className="inline-flex items-center gap-1.5 font-medium">
+                                            <Lock className="text-muted-foreground size-3.5" />
+                                            Anonymous
+                                        </span>
+                                    ) : (
+                                        <>
+                                            <span className="font-semibold">
+                                                {incident.reporter_display_name}
+                                            </span>
+                                            {incident.reporter_lrn && (
+                                                <>
+                                                    <span className="text-muted-foreground">|</span>
+                                                    <span className="text-muted-foreground font-mono text-xs">
+                                                        {incident.reporter_lrn}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                </dd>
+                            </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="outline" size="sm" asChild className="gap-1.5">
-                            <Link href={admin.incidents.index()}>
-                                <ArrowLeft className="size-3.5" />
-                                Back to Reports
-                            </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild className="gap-1.5">
-                            <a
-                                href={admin.incidents.print.url({
-                                    incident: incident.reference_code,
-                                })}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                <Printer className="size-3.5" />
-                                Print / Save PDF
-                            </a>
-                        </Button>
-                    </div>
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Reference Number:
+                                </dt>
+                                <dd className="font-mono font-semibold sm:col-span-8">
+                                    {incident.reference_code}
+                                </dd>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Status:
+                                </dt>
+                                <dd className="sm:col-span-8">
+                                    <IncidentStatusBadge status={incident.status} />
+                                </dd>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Date Filed:
+                                </dt>
+                                <dd className="font-medium sm:col-span-8">
+                                    {formatDateTime(incident.created_at)}
+                                </dd>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    When &amp; Where:
+                                </dt>
+                                <dd className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:col-span-8">
+                                    <span className="font-medium">
+                                        {formatDateTime(incident.occurred_at)}
+                                    </span>
+                                    <span className="text-muted-foreground">·</span>
+                                    <span className="text-muted-foreground inline-flex items-center gap-1 break-words">
+                                        <MapPin className="text-primary size-3 shrink-0" />
+                                        {incident.location}
+                                    </span>
+                                </dd>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Incident Category:
+                                </dt>
+                                <dd className="sm:col-span-8">
+                                    <IncidentCategoryBadge category={incident.category} />
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    {/* Narrative Description */}
+                    <section className="px-4 py-3">
+                        <h2 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                            Narrative Description
+                        </h2>
+                        <p className="text-xs leading-relaxed whitespace-pre-wrap sm:text-[13px]">
+                            {incident.description}
+                        </p>
+                    </section>
+
+                    {/* Supporting Evidence */}
+                    <section className="px-4 py-3">
+                        <h2 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+                            Supporting Evidence
+                        </h2>
+                        <EvidenceViewer evidences={incident.evidences} />
+                    </section>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="space-y-4 lg:col-span-7">
-                        <SectionCard>
-                            <SectionCardHeader title="Incident Details" />
-                            <SectionCardContent className="space-y-4">
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                    <div className="flex items-start gap-2 rounded-md border p-3">
-                                        <UserRound className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-                                        <div className="min-w-0">
-                                            <p className="text-muted-foreground text-[11px]">
-                                                Reporter
-                                            </p>
-                                            <p className="truncate text-xs font-medium">
-                                                {incident.reporter_display_name}
-                                            </p>
-                                            {incident.reporter_lrn && (
-                                                <p className="text-muted-foreground font-mono text-[11px]">
-                                                    LRN: {incident.reporter_lrn}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
+                {/* Right Pane: Independently scrollable Case Action sidebar */}
+                <aside className="bg-muted/15 w-full shrink-0 border-t lg:h-full lg:w-[320px] lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-l xl:w-[350px]">
+                    <div className="divide-y">
+                        {/* Pane Header */}
+                        <div className="flex items-center gap-2 px-4 py-2">
+                            <h2 className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase">
+                                <Gavel className="text-primary size-3.5" />
+                                Case Action
+                            </h2>
+                        </div>
 
-                                    <div className="flex items-start gap-2 rounded-md border p-3">
-                                        <Calendar className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-                                        <div>
-                                            <p className="text-muted-foreground text-[11px]">
-                                                Occurred At
-                                            </p>
-                                            <p className="text-xs font-medium">
-                                                {formatDateTime(incident.occurred_at)}
-                                            </p>
-                                        </div>
-                                    </div>
+                        {/* Case Progress Timeline */}
+                        <div className="px-4 py-2.5">
+                            <h3 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+                                Case Status Timeline
+                            </h3>
+                            <ol className="space-y-2">
+                                {timelineSteps.map((step, index) => {
+                                    const isCompleted = index < currentStepIndex;
+                                    const isCurrent = index === currentStepIndex;
+                                    const timestamp = getStepTimestamp(step.key);
 
-                                    <div className="flex items-start gap-2 rounded-md border p-3">
-                                        <MapPin className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-                                        <div className="min-w-0">
-                                            <p className="text-muted-foreground text-[11px]">
-                                                Location
-                                            </p>
-                                            <p className="text-xs font-medium break-words">
-                                                {incident.location}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <p className="text-xs font-medium">Narrative Description</p>
-                                    <p className="bg-muted/30 rounded-md border p-3 text-xs leading-relaxed whitespace-pre-wrap">
-                                        {incident.description}
-                                    </p>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <p className="text-xs font-medium">Supporting Evidence</p>
-                                    <EvidenceViewer evidences={incident.evidences} />
-                                </div>
-                            </SectionCardContent>
-                        </SectionCard>
-
-                        <SectionCard>
-                            <SectionCardHeader
-                                title="Status Timeline"
-                                description="Audit trail of every status change on this report"
-                            />
-                            <SectionCardContent>
-                                <ol className="space-y-3">
-                                    {incident.status_logs.map((log) => (
+                                    return (
                                         <li
-                                            key={log.id}
-                                            className="flex flex-col gap-1 border-l-2 pl-3 text-xs"
+                                            key={step.key}
+                                            className="flex items-start justify-between gap-2 text-xs"
                                         >
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <span className="font-medium">
-                                                    {log.from_status_label
-                                                        ? `${log.from_status_label} → ${log.to_status_label}`
-                                                        : log.to_status_label}
-                                                </span>
-                                                <span className="text-muted-foreground text-[11px]">
-                                                    {formatDateTime(log.created_at)}
-                                                </span>
+                                            <div className="flex min-w-0 items-start gap-2">
+                                                {isCompleted ||
+                                                (isCurrent &&
+                                                    index === timelineSteps.length - 1) ? (
+                                                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                                                ) : isCurrent ? (
+                                                    <CircleDot className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                                                ) : (
+                                                    <Circle className="text-muted-foreground/40 mt-0.5 size-4 shrink-0" />
+                                                )}
+                                                <div className="min-w-0">
+                                                    <p
+                                                        className={`truncate font-medium ${
+                                                            !isCompleted && !isCurrent
+                                                                ? 'text-muted-foreground'
+                                                                : ''
+                                                        }`}
+                                                    >
+                                                        Step {step.stepNumber} · {step.title}
+                                                    </p>
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        {timestamp
+                                                            ? `Recorded ${timestamp}`
+                                                            : isCurrent
+                                                              ? 'In progress'
+                                                              : 'Pending prior step'}
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <p className="text-muted-foreground text-[11px]">
-                                                By: {log.actor_name}
-                                            </p>
-                                            {log.remarks && (
-                                                <p className="text-foreground/90">{log.remarks}</p>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ol>
-                            </SectionCardContent>
-                        </SectionCard>
-                    </div>
-
-                    <div className="space-y-4 lg:col-span-5">
-                        <SectionCard>
-                            <SectionCardHeader
-                                title="Update Report Status"
-                                description="Students can see status updates and remarks on their report."
-                            />
-                            <SectionCardContent>
-                                {incident.allowed_transitions.length === 0 ? (
-                                    <p className="text-muted-foreground text-xs">
-                                        No further status transitions are available.
-                                    </p>
-                                ) : (
-                                    <form onSubmit={handleStatusSubmit} className="space-y-3">
-                                        <FormField
-                                            label="New Status"
-                                            htmlFor="next-status"
-                                            error={statusForm.errors.status}
-                                        >
-                                            <Select
-                                                value={statusForm.data.status}
-                                                onValueChange={(value) =>
-                                                    statusForm.setData(
-                                                        'status',
-                                                        value as IncidentStatusValue,
+                                            <span
+                                                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                                    isCompleted ||
+                                                    (
+                                                        isCurrent &&
+                                                            index === timelineSteps.length - 1
                                                     )
-                                                }
+                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                        : isCurrent
+                                                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                          : 'bg-muted text-muted-foreground'
+                                                }`}
                                             >
-                                                <SelectTrigger id="next-status">
-                                                    <SelectValue placeholder="Select next status" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {incident.allowed_transitions.map((opt) => (
-                                                        <SelectItem
-                                                            key={opt.value}
-                                                            value={opt.value}
-                                                        >
-                                                            {opt.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </FormField>
+                                                {isCompleted ||
+                                                (isCurrent && index === timelineSteps.length - 1)
+                                                    ? 'Done'
+                                                    : isCurrent
+                                                      ? 'Active'
+                                                      : 'Pending'}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        </div>
 
-                                        <FormField
-                                            label="Status Remarks (Optional)"
-                                            htmlFor="status-remarks"
-                                            error={statusForm.errors.remarks}
-                                        >
-                                            <Textarea
-                                                id="status-remarks"
-                                                rows={3}
-                                                maxLength={1000}
-                                                value={statusForm.data.remarks}
-                                                onChange={(e) =>
-                                                    statusForm.setData('remarks', e.target.value)
-                                                }
-                                                placeholder="Explain the action taken or next step..."
-                                            />
-                                        </FormField>
-
-                                        <Button
-                                            type="submit"
-                                            size="sm"
-                                            className="w-full"
-                                            disabled={
-                                                statusForm.processing || !statusForm.data.status
+                        {/* Update Status Action Form */}
+                        <div className="px-4 py-3">
+                            <h3 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+                                Update Status
+                            </h3>
+                            {incident.allowed_transitions.length === 0 ? (
+                                <p className="text-muted-foreground text-xs">
+                                    No further status transitions are available.
+                                </p>
+                            ) : (
+                                <form onSubmit={handleStatusSubmit} className="space-y-2.5">
+                                    <FormField
+                                        label="New Status"
+                                        htmlFor="next-status"
+                                        error={statusForm.errors.status}
+                                    >
+                                        <Select
+                                            value={statusForm.data.status}
+                                            onValueChange={(value) =>
+                                                statusForm.setData(
+                                                    'status',
+                                                    value as IncidentStatusValue,
+                                                )
                                             }
                                         >
-                                            {statusForm.processing && <Spinner />}
-                                            Update Status
-                                        </Button>
-                                    </form>
-                                )}
-                            </SectionCardContent>
-                        </SectionCard>
+                                            <SelectTrigger
+                                                id="next-status"
+                                                size="sm"
+                                                className="bg-background w-full text-xs"
+                                            >
+                                                <SelectValue placeholder="Select next status" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {incident.allowed_transitions.map((opt) => (
+                                                    <SelectItem key={opt.value} value={opt.value}>
+                                                        {opt.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </FormField>
 
-                        <SectionCard>
-                            <SectionCardHeader
-                                title="Care Center Internal Notes"
-                                description="Confidential staff notes — never visible to students."
-                            />
-                            <SectionCardContent className="space-y-4">
-                                <form onSubmit={handleNoteSubmit} className="space-y-2.5">
                                     <FormField
-                                        label="Add Internal Note"
-                                        htmlFor="note-body"
-                                        error={noteForm.errors.body}
+                                        label="Remarks (Optional)"
+                                        htmlFor="status-remarks"
+                                        error={statusForm.errors.remarks}
                                     >
                                         <Textarea
-                                            id="note-body"
-                                            rows={3}
-                                            maxLength={2000}
-                                            value={noteForm.data.body}
+                                            id="status-remarks"
+                                            rows={2}
+                                            maxLength={1000}
+                                            className="bg-background min-h-[60px] text-xs"
+                                            value={statusForm.data.remarks}
                                             onChange={(e) =>
-                                                noteForm.setData('body', e.target.value)
+                                                statusForm.setData('remarks', e.target.value)
                                             }
-                                            placeholder="Record counseling follow-ups, parent contacts, or investigation observations..."
-                                            required
+                                            placeholder="Visible to the reporting student..."
                                         />
                                     </FormField>
+
                                     <Button
                                         type="submit"
-                                        variant="secondary"
                                         size="sm"
                                         className="w-full"
-                                        disabled={noteForm.processing}
+                                        disabled={statusForm.processing || !statusForm.data.status}
                                     >
-                                        {noteForm.processing && <Spinner />}
-                                        Save Internal Note
+                                        {statusForm.processing && <Spinner />}
+                                        Update Status
                                     </Button>
                                 </form>
+                            )}
+                        </div>
 
-                                {incident.notes.length === 0 ? (
-                                    <p className="text-muted-foreground text-xs">
-                                        No internal Care Center notes recorded yet.
-                                    </p>
-                                ) : (
-                                    <ul className="space-y-2.5">
-                                        {incident.notes.map((note) => (
-                                            <li
-                                                key={note.id}
-                                                className="bg-muted/30 space-y-1 rounded-md border p-2.5 text-xs"
-                                            >
-                                                <div className="flex items-center justify-between gap-2 text-[11px]">
-                                                    <span className="font-medium">
-                                                        {note.author_name}
-                                                    </span>
-                                                    <span className="text-muted-foreground">
-                                                        {formatDateTime(note.created_at)}
-                                                    </span>
-                                                </div>
-                                                <p className="leading-relaxed whitespace-pre-wrap">
-                                                    {note.body}
-                                                </p>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </SectionCardContent>
-                        </SectionCard>
+                        {/* Status Audit Trail */}
+                        <div className="px-4 py-3">
+                            <h3 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+                                Audit Log ({incident.status_logs.length})
+                            </h3>
+                            <ol className="space-y-2">
+                                {incident.status_logs.map((log) => (
+                                    <li
+                                        key={log.id}
+                                        className="bg-background rounded-md border px-2.5 py-2 text-xs"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-1">
+                                            <span className="font-semibold">
+                                                {log.from_status_label
+                                                    ? `${log.from_status_label} → ${log.to_status_label}`
+                                                    : log.to_status_label}
+                                            </span>
+                                            <span className="text-muted-foreground text-[10px]">
+                                                {formatDateTime(log.created_at)}
+                                            </span>
+                                        </div>
+                                        <p className="text-muted-foreground text-[11px]">
+                                            By: {log.actor_name}
+                                        </p>
+                                        {log.remarks && (
+                                            <p className="text-foreground/90 mt-1 text-[11px] leading-snug">
+                                                {log.remarks}
+                                            </p>
+                                        )}
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
                     </div>
-                </div>
+                </aside>
             </div>
         </>
     );

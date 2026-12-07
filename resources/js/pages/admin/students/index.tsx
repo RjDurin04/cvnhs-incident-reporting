@@ -64,20 +64,25 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
     return (
         <>
             <Head title="Student Accounts — Care Center" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-2.5 p-2.5 sm:p-3">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                        <h1 className="text-base font-bold tracking-tight sm:text-lg">
+                        <h1 className="text-sm font-bold tracking-tight sm:text-base">
                             Student Accounts
                         </h1>
-                        <p className="text-muted-foreground text-xs">
+                        <p className="text-muted-foreground text-[11px]">
                             Create individual or bulk CSV student accounts using LRN and{' '}
                             <span className="font-mono">lastname_yyyymmdd</span> default passwords.
                         </p>
                     </div>
 
-                    <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-center">
-                        <Button variant="outline" size="sm" asChild className="gap-1.5">
+                    <div className="grid w-full shrink-0 grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-nowrap sm:items-center">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-7 gap-1.5 px-2.5 text-xs"
+                        >
                             <a href={admin.students.template.url()}>
                                 <Download className="size-3.5" />
                                 CSV Template
@@ -86,7 +91,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                         <Button
                             variant="outline"
                             size="sm"
-                            className="gap-1.5"
+                            className="h-7 gap-1.5 px-2.5 text-xs"
                             onClick={() => setImportOpen(true)}
                         >
                             <FileSpreadsheet className="size-3.5" />
@@ -94,7 +99,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                         </Button>
                         <Button
                             size="sm"
-                            className="col-span-2 gap-1.5 sm:col-span-1"
+                            className="col-span-2 h-7 gap-1.5 px-2.5 text-xs sm:col-span-1"
                             onClick={() => setCreateOpen(true)}
                         >
                             <UserPlus className="size-3.5" />
@@ -120,7 +125,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                             </Button>
                         }
                     />
-                    <SectionCardContent className="space-y-3">
+                    <SectionCardContent className="space-y-2.5 p-2.5 sm:p-3">
                         <form
                             onSubmit={handleSearchSubmit}
                             className="flex flex-col gap-2 sm:flex-row"

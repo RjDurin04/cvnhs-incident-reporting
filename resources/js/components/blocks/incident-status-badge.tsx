@@ -8,7 +8,7 @@ const STATUS_META: Record<
     { label: string; className: string; icon: typeof Clock }
 > = {
     submitted: {
-        label: 'Submitted',
+        label: 'Filed',
         className:
             'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-200',
         icon: Clock,

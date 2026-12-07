@@ -52,8 +52,8 @@ class SubmitIncidentAction
                     'from_status' => null,
                     'to_status' => IncidentStatus::Submitted,
                     'remarks' => $incident->is_anonymous
-                        ? 'Submitted anonymously by student.'
-                        : 'Submitted by student.',
+                        ? 'Filed anonymously by student.'
+                        : 'Filed by student.',
                     'created_at' => now(),
                 ]);
 

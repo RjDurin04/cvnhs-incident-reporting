@@ -134,32 +134,37 @@ export default function AdminIncidentsIndex({
     return (
         <>
             <Head title="Incident Reports — Care Center" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-2.5 p-2.5 sm:p-3">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                        <h1 className="text-base font-bold tracking-tight sm:text-lg">
+                        <h1 className="text-sm font-bold tracking-tight sm:text-base">
                             Incident Reports
                         </h1>
-                        <p className="text-muted-foreground text-xs">
+                        <p className="text-muted-foreground text-[11px]">
                             Search, filter, triage, print, and export submitted school safety
                             reports.
                         </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
                         {(search || activeFilterCount > 0) && (
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="gap-1 text-xs"
+                                className="h-7 gap-1 px-2 text-xs"
                                 onClick={handleReset}
                             >
-                                <RotateCcw className="size-3.5" />
+                                <RotateCcw className="size-3" />
                                 Reset
                             </Button>
                         )}
-                        <Button variant="outline" size="sm" asChild className="gap-1.5">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-7 gap-1.5 px-2.5 text-xs"
+                        >
                             <a href={exportHref}>
                                 <Download className="size-3.5" />
                                 Export CSV
@@ -174,7 +179,7 @@ export default function AdminIncidentsIndex({
                         title="Submitted Reports"
                         description={`${paginator.total} matching report(s) · Anonymous reports never match student name/LRN search`}
                     />
-                    <SectionCardContent className="space-y-3">
+                    <SectionCardContent className="space-y-2.5 p-2.5 sm:p-3">
                         <form onSubmit={handleSearchSubmit}>
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <div className="relative flex-1">

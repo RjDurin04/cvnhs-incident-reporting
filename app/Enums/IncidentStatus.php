@@ -13,7 +13,7 @@ enum IncidentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Submitted => 'Submitted',
+            self::Submitted => 'Filed',
             self::UnderReview => 'Under Review',
             self::Investigating => 'Investigating',
             self::Resolved => 'Resolved',

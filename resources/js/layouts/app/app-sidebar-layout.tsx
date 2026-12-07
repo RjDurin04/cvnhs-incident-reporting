@@ -10,7 +10,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: AppLayo
             <AppSidebar />
             <AppContent variant="sidebar" className="min-h-0 overflow-hidden">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+                <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
                     <div className="flex min-h-full flex-col">{children}</div>
                 </div>
             </AppContent>

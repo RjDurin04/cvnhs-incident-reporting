@@ -51,29 +51,34 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
     return (
         <>
             <Head title="Care Center Dashboard" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
-                <div className="animate-fade-up border-primary/15 from-primary/10 via-secondary/40 to-card flex flex-col gap-2.5 rounded-lg border bg-gradient-to-r px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-2.5 p-2.5 sm:p-3">
+                <div className="animate-fade-up border-primary/15 from-primary/10 via-secondary/40 to-card flex flex-col gap-2 rounded-lg border bg-gradient-to-r px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2.5">
                         <CvnhsLogo size="sm" />
                         <div className="min-w-0">
-                            <h1 className="text-base font-bold tracking-tight sm:text-lg">
+                            <h1 className="text-sm font-bold tracking-tight sm:text-base">
                                 Care Center Dashboard
                             </h1>
-                            <p className="text-muted-foreground truncate text-xs">
-                                Catubig Valley National High School — Incident triage & student
+                            <p className="text-muted-foreground truncate text-[11px]">
+                                Catubig Valley National High School — Incident triage &amp; student
                                 accounts
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                        <Button variant="outline" size="sm" asChild className="gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-7 gap-1.5 px-2.5 text-xs"
+                        >
                             <Link href={admin.students.index()}>
                                 <GraduationCap className="size-3.5" />
                                 Students
                             </Link>
                         </Button>
-                        <Button size="sm" asChild className="gap-1.5 shadow-xs">
+                        <Button size="sm" asChild className="h-7 gap-1.5 px-2.5 text-xs shadow-xs">
                             <Link href={admin.incidents.index()}>
                                 <ShieldAlert className="size-3.5" />
                                 All Reports
@@ -82,40 +87,40 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {statCards.map((item, idx) => (
                         <Card
                             key={item.label}
-                            className="card-interactive animate-fade-up border-primary/15 gap-1 rounded-lg py-2.5"
+                            className="card-interactive animate-fade-up border-primary/15 gap-0.5 rounded-lg py-2"
                             style={{ animationDelay: `${idx * 40}ms` }}
                         >
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 px-3">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 px-2.5">
                                 <CardTitle className="text-muted-foreground truncate text-[11px] font-medium">
                                     {item.label}
                                 </CardTitle>
-                                <div className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-md">
-                                    <item.icon className="size-3.5" />
+                                <div className="bg-primary/10 text-primary flex size-5 shrink-0 items-center justify-center rounded">
+                                    <item.icon className="size-3" />
                                 </div>
                             </CardHeader>
-                            <CardContent className="px-3">
-                                <div className="text-lg font-bold sm:text-xl">{item.value}</div>
+                            <CardContent className="px-2.5">
+                                <div className="text-base font-bold sm:text-lg">{item.value}</div>
                             </CardContent>
                         </Card>
                     ))}
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12">
                     <SectionCard className="animate-fade-up animate-delay-150 border-primary/15 lg:col-span-4">
                         <SectionCardHeader
                             title="Reports by Category"
                             description="Distribution across safety concern categories"
                         />
-                        <SectionCardContent>
-                            <ul className="space-y-2.5">
+                        <SectionCardContent className="p-2.5 sm:p-3">
+                            <ul className="space-y-1">
                                 {categoryBreakdown.map((item) => (
                                     <li
                                         key={item.category}
-                                        className="hover:bg-secondary/40 flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs transition-colors"
+                                        className="hover:bg-secondary/40 flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-xs transition-colors"
                                     >
                                         <IncidentCategoryBadge category={item.category} />
                                         <span className="font-mono font-semibold">
@@ -132,12 +137,17 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                             title="Recent Incident Reports"
                             description="Latest submissions requiring Care Center attention"
                             action={
-                                <Button variant="outline" size="sm" asChild>
-                                    <Link href={admin.incidents.index()}>Search & Filter</Link>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    asChild
+                                    className="h-7 px-2.5 text-xs"
+                                >
+                                    <Link href={admin.incidents.index()}>Search &amp; Filter</Link>
                                 </Button>
                             }
                         />
-                        <SectionCardContent>
+                        <SectionCardContent className="p-2.5 sm:p-3">
                             <IncidentsDataTable
                                 incidents={recentIncidents}
                                 showReporter
