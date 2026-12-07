@@ -65,11 +65,11 @@ export default function AdminIncidentShow({ incident }: Props) {
     return (
         <>
             <Head title={`Case ${incident.reference_code} — Care Center`} />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="font-mono text-lg font-semibold">
+                            <h1 className="font-mono text-base font-bold sm:text-lg">
                                 {incident.reference_code}
                             </h1>
                             <IncidentStatusBadge status={incident.status} />

@@ -31,10 +31,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 sm:py-4">
+        <div className="mx-auto w-full max-w-5xl px-3.5 py-4 sm:px-5 sm:py-5">
             <header className="mb-4 border-b pb-3">
-                <h1 className="text-[15px] font-semibold tracking-tight">Settings</h1>
-                <p className="text-muted-foreground mt-0.5 text-xs">
+                <h1 className="text-lg font-bold tracking-tight sm:text-xl">Settings</h1>
+                <p className="text-muted-foreground mt-0.5 text-xs sm:text-[13px]">
                     Manage your profile, security, and appearance preferences.
                 </p>
             </header>
@@ -55,10 +55,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                     variant="ghost"
                                     asChild
                                     className={cn(
-                                        'h-8 shrink-0 justify-start gap-2 px-2.5 text-xs md:w-full',
+                                        'h-8 shrink-0 justify-start gap-2 px-2.5 text-[13px] md:w-full',
                                         isActive
-                                            ? 'bg-muted text-foreground hover:bg-muted font-medium'
-                                            : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                                            ? 'bg-primary/10 text-primary hover:bg-primary/15 font-semibold'
+                                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                                     )}
                                 >
                                     <Link href={item.href}>
@@ -72,7 +72,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 </aside>
 
                 <div className="max-w-3xl min-w-0 flex-1">
-                    <section className="space-y-3.5">{children}</section>
+                    <section className="space-y-4">{children}</section>
                 </div>
             </div>
         </div>

@@ -10,7 +10,7 @@ export function SectionCard({ className, variant = 'default', ...props }: Sectio
         <div
             data-slot="section-card"
             className={cn(
-                'overflow-hidden rounded-lg border',
+                'overflow-hidden rounded-lg border shadow-2xs',
                 variant === 'destructive'
                     ? 'border-destructive/25 bg-destructive/[0.03] dark:bg-destructive/10'
                     : 'bg-card',
@@ -39,7 +39,7 @@ export function SectionCardHeader({
         <div
             data-slot="section-card-header"
             className={cn(
-                'flex flex-col gap-2 border-b px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4',
+                'flex flex-col gap-1.5 border-b px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4',
                 className,
             )}
             {...props}
@@ -48,10 +48,14 @@ export function SectionCardHeader({
                 <>
                     <div className="min-w-0">
                         {title && (
-                            <h2 className="text-[13px] leading-tight font-semibold">{title}</h2>
+                            <h2 className="text-foreground text-sm leading-tight font-semibold tracking-tight">
+                                {title}
+                            </h2>
                         )}
                         {description && (
-                            <p className="text-muted-foreground mt-0.5 text-xs">{description}</p>
+                            <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+                                {description}
+                            </p>
                         )}
                     </div>
                     {action && <div className="shrink-0">{action}</div>}
@@ -76,7 +80,7 @@ export function SectionCardFooter({ className, ...props }: React.ComponentProps<
         <div
             data-slot="section-card-footer"
             className={cn(
-                'bg-muted/25 flex items-center justify-end border-t px-3.5 py-2 sm:px-4',
+                'bg-muted/25 flex items-center justify-end border-t px-3.5 py-2 sm:px-4 sm:py-2.5',
                 className,
             )}
             {...props}

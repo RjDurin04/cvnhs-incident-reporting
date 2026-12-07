@@ -342,7 +342,7 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                     <div className="mt-3.5 space-y-2.5 rounded-xl border border-emerald-700/60 bg-white/95 p-4 text-emerald-950 shadow-inner transition-all duration-200 dark:bg-emerald-950/90 dark:text-emerald-50">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                                CVNHS-2026-8F4K2A
+                                                INCIDENT-202611230213-UDI3BC
                                             </span>
                                             <Badge
                                                 variant="outline"

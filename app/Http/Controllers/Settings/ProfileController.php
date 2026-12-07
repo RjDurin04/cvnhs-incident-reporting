@@ -32,6 +32,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
+        abort_if($user->isStudent(), 403, 'Student profile details are managed by the Care Center.');
         $user->fill($request->validated());
         $emailChanged = $user->isDirty('email');
 
@@ -67,6 +68,7 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+        abort_if($user->isStudent(), 403, 'Student accounts are managed by the Care Center.');
 
         Auth::logout();
 

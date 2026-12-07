@@ -23,7 +23,7 @@ export function FormField({
     children,
 }: FormFieldProps) {
     return (
-        <div className={cn('flex flex-col gap-1', className)}>
+        <div className={cn('flex flex-col gap-1.5', className)}>
             {action ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label htmlFor={htmlFor} className={labelClassName}>

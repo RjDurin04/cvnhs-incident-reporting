@@ -10,6 +10,15 @@ import {
 import { IncidentsDataTable } from '@/components/tables/incidents-data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -55,11 +64,32 @@ export default function AdminIncidentsIndex({
     const [anonymity, setAnonymity] = useState(filters.anonymity);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
-    const [showMobileFilters, setShowMobileFilters] = useState(false);
+    const [filterDialogOpen, setFilterDialogOpen] = useState(false);
 
     const activeFilterCount = [category, status, anonymity, dateFrom, dateTo].filter(
         (v) => v !== '' && v !== 'all',
     ).length;
+
+    const handleClearModalFilters = () => {
+        setCategory('');
+        setStatus('');
+        setAnonymity('');
+        setDateFrom('');
+        setDateTo('');
+        applyFilters({
+            category: '',
+            status: '',
+            anonymity: '',
+            date_from: '',
+            date_to: '',
+        });
+        setFilterDialogOpen(false);
+    };
+
+    const handleApplyModalFilters = () => {
+        applyFilters();
+        setFilterDialogOpen(false);
+    };
 
     const buildQuery = (overrides: Partial<Filters> = {}) => {
         const merged = {
@@ -104,48 +134,48 @@ export default function AdminIncidentsIndex({
     return (
         <>
             <Head title="Incident Reports — Care Center" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                        <h1 className="text-lg font-semibold tracking-tight">Incident Reports</h1>
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                        <h1 className="text-base font-bold tracking-tight sm:text-lg">
+                            Incident Reports
+                        </h1>
                         <p className="text-muted-foreground text-xs">
                             Search, filter, triage, print, and export submitted school safety
                             reports.
                         </p>
                     </div>
 
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        asChild
-                        className="gap-1.5 self-start sm:self-auto"
-                    >
-                        <a href={exportHref}>
-                            <Download className="size-3.5" />
-                            Export CSV
-                        </a>
-                    </Button>
-                </div>
-
-                <SectionCard>
-                    <SectionCardHeader
-                        title="Search & Filters"
-                        description="Anonymous reports never match student name or LRN search terms."
-                        action={
+                    <div className="flex shrink-0 items-center gap-2">
+                        {(search || activeFilterCount > 0) && (
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 gap-1 px-2 text-xs"
+                                className="gap-1 text-xs"
                                 onClick={handleReset}
                             >
-                                <RotateCcw className="size-3" />
+                                <RotateCcw className="size-3.5" />
                                 Reset
                             </Button>
-                        }
+                        )}
+                        <Button variant="outline" size="sm" asChild className="gap-1.5">
+                            <a href={exportHref}>
+                                <Download className="size-3.5" />
+                                Export CSV
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Single unified card: compact toolbar + data table fits above the fold */}
+                <SectionCard>
+                    <SectionCardHeader
+                        title="Submitted Reports"
+                        description={`${paginator.total} matching report(s) · Anonymous reports never match student name/LRN search`}
                     />
-                    <SectionCardContent>
-                        <form onSubmit={handleSearchSubmit} className="space-y-3">
+                    <SectionCardContent className="space-y-3">
+                        <form onSubmit={handleSearchSubmit}>
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <div className="relative flex-1">
                                     <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
@@ -153,152 +183,207 @@ export default function AdminIncidentsIndex({
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Search reference, location, description, or named student..."
-                                        className="pl-8"
+                                        className="h-8 pl-8 text-xs sm:text-[13px]"
                                     />
                                 </div>
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="flex-1 gap-1.5 md:hidden"
-                                        onClick={() => setShowMobileFilters((prev) => !prev)}
+                                <div className="flex shrink-0 gap-2">
+                                    <Dialog
+                                        open={filterDialogOpen}
+                                        onOpenChange={setFilterDialogOpen}
                                     >
-                                        <SlidersHorizontal className="size-3.5" />
-                                        Filters
-                                        {activeFilterCount > 0 && (
-                                            <Badge
-                                                variant="secondary"
-                                                className="px-1.5 text-[10px]"
+                                        <DialogTrigger asChild>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="flex-1 gap-1.5 sm:flex-none"
                                             >
-                                                {activeFilterCount}
-                                            </Badge>
-                                        )}
-                                    </Button>
+                                                <SlidersHorizontal className="size-3.5" />
+                                                Filter
+                                                {activeFilterCount > 0 && (
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className="px-1.5 text-[10px]"
+                                                    >
+                                                        {activeFilterCount}
+                                                    </Badge>
+                                                )}
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DialogContent className="sm:max-w-md">
+                                            <DialogHeader>
+                                                <DialogTitle className="text-base">
+                                                    Filter Incident Reports
+                                                </DialogTitle>
+                                                <DialogDescription className="text-xs">
+                                                    Narrow reports by status, category, reporter
+                                                    identity, or incident date range.
+                                                </DialogDescription>
+                                            </DialogHeader>
+
+                                            <div className="grid gap-3 py-2">
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="filter-status">Status</Label>
+                                                    <Select
+                                                        value={status || 'all'}
+                                                        onValueChange={(value) =>
+                                                            setStatus(value === 'all' ? '' : value)
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="filter-status"
+                                                            size="sm"
+                                                            className="w-full text-xs"
+                                                        >
+                                                            <SelectValue placeholder="All Statuses" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="all">
+                                                                All Statuses
+                                                            </SelectItem>
+                                                            {statuses.map((st) => (
+                                                                <SelectItem
+                                                                    key={st.value}
+                                                                    value={st.value}
+                                                                >
+                                                                    {st.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="filter-category">
+                                                        Category
+                                                    </Label>
+                                                    <Select
+                                                        value={category || 'all'}
+                                                        onValueChange={(value) =>
+                                                            setCategory(
+                                                                value === 'all' ? '' : value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="filter-category"
+                                                            size="sm"
+                                                            className="w-full text-xs"
+                                                        >
+                                                            <SelectValue placeholder="All Categories" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="all">
+                                                                All Categories
+                                                            </SelectItem>
+                                                            {categories.map((cat) => (
+                                                                <SelectItem
+                                                                    key={cat.value}
+                                                                    value={cat.value}
+                                                                >
+                                                                    {cat.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="filter-identity">
+                                                        Identity
+                                                    </Label>
+                                                    <Select
+                                                        value={anonymity || 'all'}
+                                                        onValueChange={(value) =>
+                                                            setAnonymity(
+                                                                value === 'all' ? '' : value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="filter-identity"
+                                                            size="sm"
+                                                            className="w-full text-xs"
+                                                        >
+                                                            <SelectValue placeholder="All Identities" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="all">
+                                                                All Identities
+                                                            </SelectItem>
+                                                            <SelectItem value="anonymous">
+                                                                Anonymous Only
+                                                            </SelectItem>
+                                                            <SelectItem value="named">
+                                                                Named Only
+                                                            </SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    <div className="grid gap-1.5">
+                                                        <Label htmlFor="date-from">
+                                                            Occurred From
+                                                        </Label>
+                                                        <Input
+                                                            id="date-from"
+                                                            type="date"
+                                                            className="h-8 text-xs"
+                                                            value={dateFrom}
+                                                            onChange={(e) =>
+                                                                setDateFrom(e.target.value)
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="grid gap-1.5">
+                                                        <Label htmlFor="date-to">Occurred To</Label>
+                                                        <Input
+                                                            id="date-to"
+                                                            type="date"
+                                                            className="h-8 text-xs"
+                                                            value={dateTo}
+                                                            onChange={(e) =>
+                                                                setDateTo(e.target.value)
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <DialogFooter className="gap-2 sm:justify-between">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={handleClearModalFilters}
+                                                    disabled={activeFilterCount === 0}
+                                                >
+                                                    Clear Filters
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={handleApplyModalFilters}
+                                                >
+                                                    Apply Filters
+                                                </Button>
+                                            </DialogFooter>
+                                        </DialogContent>
+                                    </Dialog>
+
                                     <Button
                                         type="submit"
                                         size="sm"
-                                        className="flex-1 sm:w-28 sm:flex-none"
+                                        className="flex-1 sm:w-24 sm:flex-none"
                                     >
                                         Search
                                     </Button>
                                 </div>
                             </div>
-
-                            <div
-                                className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-1 gap-3 sm:grid-cols-2 md:grid lg:grid-cols-5`}
-                            >
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Status</Label>
-                                    <Select
-                                        value={status || 'all'}
-                                        onValueChange={(value) => {
-                                            const next = value === 'all' ? '' : value;
-                                            setStatus(next);
-                                            applyFilters({ status: next });
-                                        }}
-                                    >
-                                        <SelectTrigger className="text-xs">
-                                            <SelectValue placeholder="All statuses" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All Statuses</SelectItem>
-                                            {statuses.map((st) => (
-                                                <SelectItem key={st.value} value={st.value}>
-                                                    {st.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Category</Label>
-                                    <Select
-                                        value={category || 'all'}
-                                        onValueChange={(value) => {
-                                            const next = value === 'all' ? '' : value;
-                                            setCategory(next);
-                                            applyFilters({ category: next });
-                                        }}
-                                    >
-                                        <SelectTrigger className="text-xs">
-                                            <SelectValue placeholder="All categories" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All Categories</SelectItem>
-                                            {categories.map((cat) => (
-                                                <SelectItem key={cat.value} value={cat.value}>
-                                                    {cat.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Identity</Label>
-                                    <Select
-                                        value={anonymity || 'all'}
-                                        onValueChange={(value) => {
-                                            const next = value === 'all' ? '' : value;
-                                            setAnonymity(next);
-                                            applyFilters({ anonymity: next });
-                                        }}
-                                    >
-                                        <SelectTrigger className="text-xs">
-                                            <SelectValue placeholder="All reports" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">All Reports</SelectItem>
-                                            <SelectItem value="anonymous">
-                                                Anonymous Only
-                                            </SelectItem>
-                                            <SelectItem value="named">Named Only</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label htmlFor="date-from" className="text-xs">
-                                        Occurred From
-                                    </Label>
-                                    <Input
-                                        id="date-from"
-                                        type="date"
-                                        value={dateFrom}
-                                        onChange={(e) => {
-                                            setDateFrom(e.target.value);
-                                            applyFilters({ date_from: e.target.value });
-                                        }}
-                                    />
-                                </div>
-
-                                <div className="space-y-1">
-                                    <Label htmlFor="date-to" className="text-xs">
-                                        Occurred To
-                                    </Label>
-                                    <Input
-                                        id="date-to"
-                                        type="date"
-                                        value={dateTo}
-                                        onChange={(e) => {
-                                            setDateTo(e.target.value);
-                                            applyFilters({ date_to: e.target.value });
-                                        }}
-                                    />
-                                </div>
-                            </div>
                         </form>
-                    </SectionCardContent>
-                </SectionCard>
 
-                <SectionCard>
-                    <SectionCardHeader
-                        title="Submitted Reports"
-                        description={`${paginator.total} matching report(s)`}
-                    />
-                    <SectionCardContent className="space-y-3">
                         <IncidentsDataTable
                             incidents={paginator.data}
                             showReporter

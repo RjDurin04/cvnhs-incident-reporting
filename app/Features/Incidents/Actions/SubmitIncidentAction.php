@@ -76,17 +76,17 @@ class SubmitIncidentAction
 
     private function generateUniqueReferenceCode(): string
     {
-        $year = now()->format('Y');
+        $timestamp = now()->format('YmdHi');
 
         for ($attempt = 0; $attempt < 10; $attempt++) {
             $suffix = strtoupper(Str::random(6));
-            $code = "CVNHS-{$year}-{$suffix}";
+            $code = "INCIDENT-{$timestamp}-{$suffix}";
 
             if (! Incident::query()->where('reference_code', $code)->exists()) {
                 return $code;
             }
         }
 
-        return 'CVNHS-'.$year.'-'.strtoupper(Str::random(10));
+        return 'INCIDENT-'.$timestamp.'-'.strtoupper(Str::random(10));
     }
 }

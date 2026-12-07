@@ -88,10 +88,12 @@ export default function CreateIncident({ categories }: Props) {
     return (
         <>
             <Head title="Report an Incident" />
-            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="space-y-0.5">
-                    <h1 className="text-lg font-semibold tracking-tight">Report an Incident</h1>
-                    <p className="text-muted-foreground text-xs">
+            <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
+                <div className="space-y-1">
+                    <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                        Report an Incident
+                    </h1>
+                    <p className="text-muted-foreground text-sm">
                         Catubig Valley National High School Care Center — Confidential Student
                         Reporting Form
                     </p>
@@ -103,7 +105,7 @@ export default function CreateIncident({ categories }: Props) {
                             title="Incident Details"
                             description="Provide as much accurate detail as you can. You may submit anonymously for your safety."
                         />
-                        <SectionCardContent className="space-y-4">
+                        <SectionCardContent className="space-y-5">
                             <FormField
                                 label="Incident Category"
                                 htmlFor="category"
@@ -301,10 +303,3 @@ export default function CreateIncident({ categories }: Props) {
         </>
     );
 }
-
-CreateIncident.layout = {
-    breadcrumbs: [
-        { title: 'Safety Hub', href: dashboard() },
-        { title: 'Report Incident', href: incidents.create() },
-    ],
-};

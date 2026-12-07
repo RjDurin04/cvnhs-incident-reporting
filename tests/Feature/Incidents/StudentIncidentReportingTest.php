@@ -68,6 +68,7 @@ test('student can submit a named incident with image evidence stored on private 
 
     $response->assertRedirect(route('incidents.show', ['incident' => $incident->reference_code]));
 
+    expect($incident->reference_code)->toMatch('/^INCIDENT-\d{12}-[A-Z0-9]{6}$/');
     expect($incident->status)->toBe(IncidentStatus::Submitted);
     expect($incident->is_anonymous)->toBeFalse();
     expect($incident->evidences)->toHaveCount(1);

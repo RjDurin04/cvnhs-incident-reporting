@@ -5,6 +5,8 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import SettingsShellLayout from '@/layouts/settings-shell-layout';
+import StudentLayout from '@/layouts/student-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -16,8 +18,10 @@ createInertiaApp({
                 return null;
             case name.startsWith('auth/') || name === 'student/password/setup':
                 return AuthLayout;
+            case name === 'dashboard' || name.startsWith('student/'):
+                return StudentLayout;
             case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
+                return [SettingsShellLayout, SettingsLayout];
             default:
                 return AppLayout;
         }

@@ -64,17 +64,19 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
     return (
         <>
             <Head title="Student Accounts — Care Center" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                        <h1 className="text-lg font-semibold tracking-tight">Student Accounts</h1>
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                        <h1 className="text-base font-bold tracking-tight sm:text-lg">
+                            Student Accounts
+                        </h1>
                         <p className="text-muted-foreground text-xs">
                             Create individual or bulk CSV student accounts using LRN and{' '}
                             <span className="font-mono">lastname_yyyymmdd</span> default passwords.
                         </p>
                     </div>
 
-                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                    <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-center">
                         <Button variant="outline" size="sm" asChild className="gap-1.5">
                             <a href={admin.students.template.url()}>
                                 <Download className="size-3.5" />
@@ -129,7 +131,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Search by LRN, first name, middle name, or last name..."
-                                    className="pl-8"
+                                    className="h-8 pl-8 text-xs sm:text-[13px]"
                                 />
                             </div>
 
@@ -141,7 +143,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                                     applyFilters(search, next);
                                 }}
                             >
-                                <SelectTrigger className="w-full text-xs sm:w-44">
+                                <SelectTrigger size="sm" className="w-full text-xs sm:w-40">
                                     <SelectValue placeholder="All statuses" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -151,7 +153,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                                 </SelectContent>
                             </Select>
 
-                            <Button type="submit" size="sm" className="sm:w-28">
+                            <Button type="submit" size="sm" className="sm:w-24">
                                 Search
                             </Button>
                         </form>

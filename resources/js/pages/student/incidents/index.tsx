@@ -15,7 +15,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { dashboard } from '@/routes';
 import incidents from '@/routes/incidents';
 import type { IncidentListItem, IncidentStatusOption, PaginatedResponse } from '@/types';
 
@@ -39,11 +38,11 @@ export default function StudentIncidentsIndex({ incidents: paginator, filters, s
     return (
         <>
             <Head title="My Incident Reports" />
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-5">
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                        <h1 className="text-lg font-semibold tracking-tight">My Reports</h1>
-                        <p className="text-muted-foreground text-xs">
+                    <div className="space-y-1">
+                        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">My Reports</h1>
+                        <p className="text-muted-foreground text-sm">
                             Track all safety concerns you have submitted to the CVNHS Care Center.
                         </p>
                     </div>
@@ -94,10 +93,3 @@ export default function StudentIncidentsIndex({ incidents: paginator, filters, s
         </>
     );
 }
-
-StudentIncidentsIndex.layout = {
-    breadcrumbs: [
-        { title: 'Safety Hub', href: dashboard() },
-        { title: 'My Reports', href: incidents.index() },
-    ],
-};

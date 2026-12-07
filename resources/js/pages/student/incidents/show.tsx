@@ -10,7 +10,6 @@ import {
 } from '@/components/common/section-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { dashboard } from '@/routes';
 import incidents from '@/routes/incidents';
 import type { IncidentDetail } from '@/types';
 
@@ -30,11 +29,11 @@ export default function StudentIncidentShow({ incident }: Props) {
     return (
         <>
             <Head title={`Report ${incident.reference_code}`} />
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-1">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="font-mono text-lg font-semibold">
+                            <h1 className="font-mono text-xl font-bold sm:text-2xl">
                                 {incident.reference_code}
                             </h1>
                             <IncidentStatusBadge status={incident.status} />
@@ -127,11 +126,3 @@ export default function StudentIncidentShow({ incident }: Props) {
         </>
     );
 }
-
-StudentIncidentShow.layout = {
-    breadcrumbs: [
-        { title: 'Safety Hub', href: dashboard() },
-        { title: 'My Reports', href: incidents.index() },
-        { title: 'Report Details', href: '#' },
-    ],
-};

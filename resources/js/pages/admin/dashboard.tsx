@@ -51,22 +51,22 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
     return (
         <>
             <Head title="Care Center Dashboard" />
-            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-3 sm:p-5">
-                <div className="animate-fade-up border-primary/15 bg-gradient-to-r from-primary/10 via-secondary/40 to-card flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 sm:p-4">
+                <div className="animate-fade-up border-primary/15 from-primary/10 via-secondary/40 to-card flex flex-col gap-2.5 rounded-lg border bg-gradient-to-r px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
-                        <CvnhsLogo size="md" />
-                        <div className="space-y-0.5">
-                            <h1 className="text-lg font-semibold tracking-tight">
+                        <CvnhsLogo size="sm" />
+                        <div className="min-w-0">
+                            <h1 className="text-base font-bold tracking-tight sm:text-lg">
                                 Care Center Dashboard
                             </h1>
-                            <p className="text-muted-foreground text-xs">
-                                Catubig Valley National High School — Incident monitoring, student
-                                safety triage, and account provisioning.
+                            <p className="text-muted-foreground truncate text-xs">
+                                Catubig Valley National High School — Incident triage & student
+                                accounts
                             </p>
                         </div>
                     </div>
 
-                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                    <div className="flex shrink-0 items-center gap-2">
                         <Button variant="outline" size="sm" asChild className="gap-1.5">
                             <Link href={admin.students.index()}>
                                 <GraduationCap className="size-3.5" />
@@ -82,21 +82,23 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                     {statCards.map((item, idx) => (
                         <Card
                             key={item.label}
-                            className="card-interactive animate-fade-up border-primary/15 gap-1.5 rounded-lg py-3"
-                            style={{ animationDelay: `${idx * 50}ms` }}
+                            className="card-interactive animate-fade-up border-primary/15 gap-1 rounded-lg py-2.5"
+                            style={{ animationDelay: `${idx * 40}ms` }}
                         >
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                                <CardTitle className="text-xs font-medium">{item.label}</CardTitle>
-                                <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-md">
-                                    <item.icon className="size-4 shrink-0" />
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 px-3">
+                                <CardTitle className="text-muted-foreground truncate text-[11px] font-medium">
+                                    {item.label}
+                                </CardTitle>
+                                <div className="bg-primary/10 text-primary flex size-6 shrink-0 items-center justify-center rounded-md">
+                                    <item.icon className="size-3.5" />
                                 </div>
                             </CardHeader>
-                            <CardContent>
-                                <div className="text-xl font-bold sm:text-2xl">{item.value}</div>
+                            <CardContent className="px-3">
+                                <div className="text-lg font-bold sm:text-xl">{item.value}</div>
                             </CardContent>
                         </Card>
                     ))}
