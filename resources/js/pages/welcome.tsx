@@ -136,100 +136,70 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
         <>
             <Head title="Catubig Valley National High School — SafeCampus Care Center" />
             <div className="bg-background text-foreground flex min-h-svh flex-col">
-                {/* Floating Institutional Navbar */}
-                <header className="bg-emerald-950/95 supports-[backdrop-filter]:bg-emerald-950/85 sticky top-0 z-30 border-b border-emerald-800/60 text-white backdrop-blur">
-                    <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+                {/* Clean Light Institutional Navbar */}
+                <header className="bg-background/95 supports-[backdrop-filter]:bg-background/85 sticky top-0 z-30 border-b backdrop-blur">
+                    <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
                         <Link
                             href="/"
-                            className="group flex min-w-0 items-center gap-3 transition-opacity hover:opacity-95"
+                            className="group flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-90"
                         >
                             <CvnhsLogo
-                                size="md"
-                                className="ring-amber-300/60 transition-transform duration-200 group-hover:scale-105"
+                                size="sm"
+                                className="ring-primary/25 transition-transform duration-200 group-hover:scale-105"
                             />
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold tracking-tight text-white sm:text-base">
+                                <p className="text-foreground truncate text-sm font-bold tracking-tight">
                                     CVNHS Care Center
                                 </p>
-                                <p className="hidden truncate text-[11px] text-emerald-200/80 sm:block">
+                                <p className="text-muted-foreground hidden truncate text-[11px] sm:block">
                                     Catubig Valley National High School · PRMC, Catubig, N. Samar
                                 </p>
                             </div>
                         </Link>
 
-                        <nav className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                        <nav className="flex shrink-0 items-center gap-2">
                             {auth.user ? (
-                                <Button
-                                    size="sm"
-                                    className="bg-amber-400 text-emerald-950 hover:bg-amber-300 font-semibold"
-                                    asChild
-                                >
+                                <Button size="sm" asChild>
                                     <Link href={canAccessAdmin ? admin.dashboard() : dashboard()}>
                                         Open Portal
                                     </Link>
                                 </Button>
                             ) : (
-                                <>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="px-2.5 text-xs text-emerald-100 hover:bg-emerald-900 hover:text-white sm:px-3"
-                                        asChild
-                                    >
-                                        <Link href={admin.login()}>Staff Portal</Link>
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        className="bg-amber-400 px-3 text-xs font-semibold text-emerald-950 hover:bg-amber-300 sm:px-4"
-                                        asChild
-                                    >
-                                        <Link href={login()}>Student Sign In</Link>
-                                    </Button>
-                                </>
+                                <Button size="sm" asChild>
+                                    <Link href={login()}>Student Sign In</Link>
+                                </Button>
                             )}
                         </nav>
                     </div>
                 </header>
 
                 <main className="flex-1">
-                    {/* Signature Deep Forest-Green Hero Canvas */}
-                    <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 py-14 text-white sm:py-20">
-                        {/* Subtle radial & grid accents inspired by the CVNHS seal */}
+                    {/* Bright, Balanced Light & Green Hero Canvas */}
+                    <section className="relative overflow-hidden border-b bg-gradient-to-b from-emerald-50/70 via-background to-background py-10 sm:py-14">
                         <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 opacity-20"
-                            style={{
-                                backgroundImage:
-                                    'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.28) 1px, transparent 0)',
-                                backgroundSize: '28px 28px',
-                            }}
+                            className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-emerald-200/35 blur-3xl"
                         />
                         <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute -top-28 -right-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl"
-                        />
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -bottom-32 left-10 h-80 w-80 rounded-full bg-amber-400/15 blur-3xl"
+                            className="pointer-events-none absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-amber-200/30 blur-3xl"
                         />
 
-                        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center">
+                        <div className="relative mx-auto grid w-full max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center">
                             {/* Left Editorial Copy */}
-                            <div className="animate-fade-up space-y-6 lg:col-span-7">
-                                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-900/70 px-3.5 py-1.5 text-xs font-medium text-emerald-100 backdrop-blur-sm">
-                                    <Sparkles className="size-3.5 text-amber-300" />
+                            <div className="animate-fade-up space-y-5 lg:col-span-7">
+                                <div className="border-primary/20 bg-primary/8 text-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold">
+                                    <Sparkles className="size-3.5" />
                                     <span>Official School Incident Reporting System</span>
                                 </div>
 
-                                <h1 className="text-3xl leading-[1.1] font-bold tracking-tight text-white sm:text-5xl">
+                                <h1 className="text-foreground text-3xl leading-[1.12] font-bold tracking-tight sm:text-5xl">
                                     Speak Up Safely.{' '}
-                                    <span className="bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-200 bg-clip-text text-transparent">
-                                        Your Voice Matters
-                                    </span>{' '}
-                                    at CVNHS.
+                                    <span className="text-primary">Your Voice Matters</span> at
+                                    CVNHS.
                                 </h1>
 
-                                <p className="max-w-xl text-sm leading-relaxed text-emerald-100/85 sm:text-base">
+                                <p className="text-muted-foreground max-w-xl text-sm leading-relaxed sm:text-base">
                                     A safe, confidential space for Catubig Valley National High
                                     School students to report bullying, violence, harassment, theft,
                                     cyber incidents, or any campus safety concern directly to the
@@ -239,7 +209,7 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
                                     <Button
                                         size="lg"
-                                        className="group w-full gap-2 bg-amber-400 font-semibold text-emerald-950 shadow-lg shadow-emerald-950/40 transition-all duration-200 hover:bg-amber-300 sm:w-auto"
+                                        className="group w-full gap-2 font-semibold shadow-sm sm:w-auto"
                                         asChild
                                     >
                                         <Link href={primaryReportHref}>
@@ -247,86 +217,69 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                             <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                                         </Link>
                                     </Button>
-
-                                    {!auth.user && (
-                                        <Button
-                                            size="lg"
-                                            variant="outline"
-                                            className="w-full border-emerald-400/40 bg-emerald-900/40 text-white hover:bg-emerald-800/70 hover:text-white sm:w-auto"
-                                            asChild
-                                        >
-                                            <Link href={admin.login()}>Care Center / Admin</Link>
-                                        </Button>
-                                    )}
                                 </div>
 
-                                {/* Crisp stats strip (never truncated) */}
-                                <div className="grid grid-cols-3 gap-3 border-t border-emerald-800/70 pt-5">
+                                {/* Crisp stats strip */}
+                                <div className="grid grid-cols-3 gap-4 border-t pt-4">
                                     <div>
-                                        <p className="text-lg font-bold text-amber-300 sm:text-2xl">
+                                        <p className="text-primary text-lg font-bold sm:text-2xl">
                                             100%
                                         </p>
-                                        <p className="text-[11px] text-emerald-200/80 sm:text-xs">
+                                        <p className="text-muted-foreground text-[11px] sm:text-xs">
                                             Confidential Handling
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-lg font-bold text-white sm:text-2xl">
+                                        <p className="text-foreground text-lg font-bold sm:text-2xl">
                                             {categories.length}
                                         </p>
-                                        <p className="text-[11px] text-emerald-200/80 sm:text-xs">
+                                        <p className="text-muted-foreground text-[11px] sm:text-xs">
                                             Safety Categories
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-lg font-bold text-emerald-300 sm:text-2xl">
+                                        <p className="text-primary text-lg font-bold sm:text-2xl">
                                             Private
                                         </p>
-                                        <p className="text-[11px] text-emerald-200/80 sm:text-xs">
+                                        <p className="text-muted-foreground text-[11px] sm:text-xs">
                                             Anonymous Option
                                         </p>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Right Creative Bento: Floating Seal + Interactive Privacy Preview */}
+                            {/* Right Interactive Privacy Preview Card */}
                             <div className="animate-fade-up animate-delay-150 lg:col-span-5">
-                                <div className="rounded-2xl border border-emerald-400/25 bg-emerald-900/45 p-5 shadow-2xl backdrop-blur-md">
-                                    {/* Floating School Seal Header */}
-                                    <div className="flex items-center gap-3.5 border-b border-emerald-700/60 pb-4">
-                                        <div className="relative">
-                                            <div
-                                                aria-hidden="true"
-                                                className="absolute inset-0 rounded-full bg-amber-300/25 blur-md"
-                                            />
-                                            <CvnhsLogo
-                                                size="lg"
-                                                className="animate-float-slow relative ring-2 ring-amber-300/70"
-                                            />
-                                        </div>
+                                <div className="bg-card border-primary/15 rounded-2xl border p-4 shadow-lg shadow-emerald-950/5 sm:p-5">
+                                    {/* School Seal Header */}
+                                    <div className="flex items-center gap-3 border-b pb-3.5">
+                                        <CvnhsLogo
+                                            size="md"
+                                            className="ring-primary/20 ring-2"
+                                        />
                                         <div>
-                                            <p className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
+                                            <p className="text-primary text-[11px] font-semibold tracking-wider uppercase">
                                                 Interactive Privacy Preview
                                             </p>
-                                            <p className="text-sm font-semibold text-white">
+                                            <p className="text-foreground text-sm font-semibold">
                                                 See What Care Center Staff See
                                             </p>
                                         </div>
                                     </div>
 
                                     {/* Interactive Toggle */}
-                                    <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-700/70 bg-emerald-950/60 px-3.5 py-3">
+                                    <div className="bg-muted/40 mt-3.5 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5">
                                         <div className="flex items-center gap-2.5">
                                             {demoAnonymous ? (
-                                                <EyeOff className="size-4 text-amber-300" />
+                                                <EyeOff className="text-primary size-4" />
                                             ) : (
-                                                <Eye className="size-4 text-emerald-300" />
+                                                <Eye className="text-primary size-4" />
                                             )}
                                             <div>
-                                                <p className="text-xs font-semibold text-white">
+                                                <p className="text-foreground text-xs font-semibold">
                                                     Anonymous Mode
                                                 </p>
-                                                <p className="text-[11px] text-emerald-200/75">
+                                                <p className="text-muted-foreground text-[11px]">
                                                     Try toggling to preview identity protection
                                                 </p>
                                             </div>
@@ -339,30 +292,30 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                     </div>
 
                                     {/* Live Mock Care Center Preview Card */}
-                                    <div className="mt-3.5 space-y-2.5 rounded-xl border border-emerald-700/60 bg-white/95 p-4 text-emerald-950 shadow-inner transition-all duration-200 dark:bg-emerald-950/90 dark:text-emerald-50">
+                                    <div className="bg-background mt-3 space-y-2.5 rounded-xl border p-3.5 transition-all duration-200">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                            <span className="text-primary font-mono text-[11px] font-semibold">
                                                 INCIDENT-202611230213-UDI3BC
                                             </span>
                                             <Badge
                                                 variant="outline"
                                                 className="border-amber-300 bg-amber-50 text-[10px] text-amber-900"
                                             >
-                                                Submitted
+                                                Filed
                                             </Badge>
                                         </div>
 
-                                        <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/70 p-2.5 dark:border-emerald-800 dark:bg-emerald-900/50">
-                                            <p className="text-[10px] font-medium tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
+                                        <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/70 p-2.5">
+                                            <p className="text-[10px] font-medium tracking-wider text-emerald-700 uppercase">
                                                 Reporter Shown to Staff
                                             </p>
                                             <div className="mt-1 flex items-center justify-between gap-2">
-                                                <p className="text-xs font-semibold">
+                                                <p className="text-foreground text-xs font-semibold">
                                                     {demoAnonymous
                                                         ? 'Anonymous Student'
                                                         : 'Juan S. Diaz'}
                                                 </p>
-                                                <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+                                                <span className="font-mono text-[11px] text-emerald-700">
                                                     {demoAnonymous
                                                         ? 'LRN Hidden'
                                                         : 'LRN: 123456789012'}
@@ -370,8 +323,8 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                             </div>
                                         </div>
 
-                                        <p className="flex items-center gap-1.5 text-[11px] text-emerald-800/80 dark:text-emerald-200/80">
-                                            <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                        <p className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                                            <CheckCircle2 className="text-primary size-3.5 shrink-0" />
                                             {demoAnonymous
                                                 ? 'Name & LRN stay hidden in search, exports, and printouts.'
                                                 : 'Care Center can follow up with you directly if needed.'}
@@ -557,18 +510,6 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                             <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                                         </Link>
                                     </Button>
-                                    {!auth.user && (
-                                        <Button
-                                            size="default"
-                                            variant="outline"
-                                            className="w-full border-emerald-400/40 bg-transparent text-white hover:bg-emerald-800/70 hover:text-white sm:w-auto"
-                                            asChild
-                                        >
-                                            <Link href={admin.login()}>
-                                                Care Center Staff Login
-                                            </Link>
-                                        </Button>
-                                    )}
                                 </div>
                             </div>
                         </div>
@@ -586,16 +527,10 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                         </div>
                         <div className="flex items-center gap-4">
                             <Link
-                                href={login()}
-                                className="hover:text-primary font-medium underline-offset-4 hover:underline"
-                            >
-                                Student Portal
-                            </Link>
-                            <Link
                                 href={admin.login()}
                                 className="hover:text-primary font-medium underline-offset-4 hover:underline"
                             >
-                                Care Center Admin
+                                Admin Portal
                             </Link>
                         </div>
                     </div>

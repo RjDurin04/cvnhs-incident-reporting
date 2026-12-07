@@ -1,5 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { ShieldAlert } from 'lucide-react';
+import { Form, Head } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import {
@@ -17,7 +16,6 @@ import PasswordInput from '@/components/password-input';
 import PasswordRequirements, {
     arePasswordRequirementsMet,
 } from '@/components/password-requirements';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { edit } from '@/routes/security';
 
@@ -32,7 +30,6 @@ export default function Security(props: Props) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
-    const { errors: pageErrors } = usePage<{ errors: Record<string, string | undefined> }>().props;
     const isPasswordValid = arePasswordRequirementsMet(
         password,
         props.passwordRules,
@@ -44,14 +41,6 @@ export default function Security(props: Props) {
             <Head title="Security settings" />
 
             <h1 className="sr-only">Security settings</h1>
-
-            {pageErrors.two_factor && (
-                <Alert variant="destructive">
-                    <ShieldAlert className="size-4" />
-                    <AlertTitle>Two-factor authentication required</AlertTitle>
-                    <AlertDescription>{pageErrors.two_factor}</AlertDescription>
-                </Alert>
-            )}
 
             <SectionCard>
                 <SectionCardHeader

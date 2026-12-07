@@ -51,7 +51,6 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
         ->name('admin.')
         ->middleware([
             'starter.permission:'.Permission::AccessAdmin->value,
-            'privileged.mfa',
         ])
         ->group(function () {
             Route::get('dashboard', AdminDashboardController::class)->name('dashboard');

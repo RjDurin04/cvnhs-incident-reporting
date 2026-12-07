@@ -60,7 +60,7 @@ class PermissionDashboardAccessTest extends TestCase
             ->assertOk();
     }
 
-    public function test_admin_permission_requires_two_factor_to_visit_admin_dashboard_when_feature_is_enabled(): void
+    public function test_admin_can_visit_admin_dashboard_without_two_factor_even_when_feature_is_enabled(): void
     {
         $this->seed(RolePermissionSeeder::class);
 
@@ -71,8 +71,7 @@ class PermissionDashboardAccessTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
-            ->assertRedirect(route('security.edit'))
-            ->assertSessionHasErrors('two_factor');
+            ->assertOk();
     }
 
     public function test_admin_role_without_admin_access_permission_cannot_visit_admin_dashboard(): void

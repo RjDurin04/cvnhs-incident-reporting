@@ -31,15 +31,15 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="mx-auto w-full max-w-5xl px-3.5 py-4 sm:px-5 sm:py-5">
-            <header className="mb-4 border-b pb-3">
-                <h1 className="text-lg font-bold tracking-tight sm:text-xl">Settings</h1>
-                <p className="text-muted-foreground mt-0.5 text-xs sm:text-[13px]">
+        <div className="mx-auto w-full max-w-5xl px-3 py-3 sm:px-4 sm:py-3.5">
+            <header className="mb-3 border-b pb-2.5">
+                <h1 className="text-base font-bold tracking-tight sm:text-lg">Settings</h1>
+                <p className="text-muted-foreground mt-0.5 text-xs">
                     Manage your profile, security, and appearance preferences.
                 </p>
             </header>
 
-            <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+            <div className="flex flex-col gap-3 md:flex-row md:gap-5">
                 <aside className="w-full md:w-44 md:shrink-0">
                     <nav
                         className="flex flex-row gap-1 overflow-x-auto border-b pb-2.5 md:flex-col md:overflow-visible md:border-b-0 md:pb-0"
@@ -72,7 +72,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 </aside>
 
                 <div className="max-w-3xl min-w-0 flex-1">
-                    <section className="space-y-4">{children}</section>
+                    <section className="space-y-3">{children}</section>
                 </div>
             </div>
         </div>
