@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Features\Students\Services\StudentNameNormalizer;
 use App\Policies\StudentPolicy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
@@ -40,11 +41,13 @@ class StudentProfile extends Model
 
     public function fullName(): string
     {
+        $normalizer = app(StudentNameNormalizer::class);
+
         return trim(collect([
-            $this->first_name,
-            $this->middle_name,
-            $this->last_name,
-            $this->suffix,
+            $normalizer->normalizeName($this->first_name),
+            $normalizer->normalizeName($this->middle_name),
+            $normalizer->normalizeName($this->last_name),
+            $normalizer->normalizeSuffix($this->suffix),
         ])->filter(fn (?string $part): bool => $part !== null && $part !== '')->implode(' '));
     }
 }

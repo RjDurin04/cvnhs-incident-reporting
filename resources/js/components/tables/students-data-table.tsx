@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Calendar, KeyRound, MoreHorizontal, Power } from 'lucide-react';
+import { Calendar, KeyRound, MoreHorizontal, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
     AlertDialog,
@@ -18,6 +18,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -37,6 +38,8 @@ type Props = {
 
 export function StudentsDataTable({ students }: Props) {
     const [resetTarget, setResetTarget] = useState<StudentItem | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<StudentItem | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     if (students.length === 0) {
         return (
@@ -65,6 +68,19 @@ export function StudentsDataTable({ students }: Props) {
             {},
             { preserveScroll: true },
         );
+    };
+
+    const handleDeleteStudent = () => {
+        if (!deleteTarget || deleting) return;
+
+        setDeleting(true);
+        router.delete(admin.students.destroy.url({ student: deleteTarget.id }), {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleting(false);
+                setDeleteTarget(null);
+            },
+        });
     };
 
     return (
@@ -127,6 +143,16 @@ export function StudentsDataTable({ students }: Props) {
                                 >
                                     <Power className="size-3.5" />
                                     {student.status === 'active' ? 'Deactivate' : 'Activate'}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive col-span-2 min-h-9 gap-1.5 text-xs"
+                                    onClick={() => setDeleteTarget(student)}
+                                >
+                                    <Trash2 className="size-3.5" />
+                                    Delete Account
                                 </Button>
                             </div>
                         </CardContent>
@@ -207,6 +233,14 @@ export function StudentsDataTable({ students }: Props) {
                                                     ? 'Deactivate Account'
                                                     : 'Activate Account'}
                                             </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem
+                                                variant="destructive"
+                                                onClick={() => setDeleteTarget(student)}
+                                            >
+                                                <Trash2 className="mr-2 size-3.5" />
+                                                Delete Account
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
@@ -237,6 +271,35 @@ export function StudentsDataTable({ students }: Props) {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction onClick={handleResetPassword}>
                             Reset Password
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog
+                open={deleteTarget !== null}
+                onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base">
+                            Delete Student Account?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs leading-relaxed">
+                            This will permanently delete <strong>{deleteTarget?.full_name}</strong>{' '}
+                            (LRN: <span className="font-mono">{deleteTarget?.lrn}</span>) and revoke
+                            their active sessions. Any incident reports previously submitted by this
+                            student will remain preserved in the Care Center.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            disabled={deleting}
+                            onClick={handleDeleteStudent}
+                        >
+                            {deleting ? 'Deleting...' : 'Delete Student'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

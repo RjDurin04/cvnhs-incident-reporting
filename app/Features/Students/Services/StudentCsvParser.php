@@ -17,6 +17,7 @@ class StudentCsvParser
 
     public function __construct(
         private readonly StudentDefaultPasswordService $passwordService,
+        private readonly StudentNameNormalizer $nameNormalizer,
     ) {}
 
     /**
@@ -66,10 +67,10 @@ class StudentCsvParser
             $rawRows[] = [
                 'row_number' => $rowNumber,
                 'lrn' => $this->passwordService->normalizeLrn((string) ($line[$headerMap['lrn']] ?? '')),
-                'first_name' => trim((string) ($line[$headerMap['first_name']] ?? '')),
-                'middle_name' => $this->nullableTrim($line[$headerMap['middle_name']] ?? null),
-                'last_name' => trim((string) ($line[$headerMap['last_name']] ?? '')),
-                'suffix' => $this->nullableTrim($line[$headerMap['suffix']] ?? null),
+                'first_name' => $this->nameNormalizer->normalizeRequiredName((string) ($line[$headerMap['first_name']] ?? '')),
+                'middle_name' => $this->nameNormalizer->normalizeName($this->nullableTrim($line[$headerMap['middle_name']] ?? null)),
+                'last_name' => $this->nameNormalizer->normalizeRequiredName((string) ($line[$headerMap['last_name']] ?? '')),
+                'suffix' => $this->nameNormalizer->normalizeSuffix($this->nullableTrim($line[$headerMap['suffix']] ?? null)),
                 'birthday' => trim((string) ($line[$headerMap['birthday']] ?? '')),
             ];
         }

@@ -27,4 +27,9 @@ class StudentPolicy
     {
         return $user->can(Permission::ManageStudents->value);
     }
+
+    public function delete(User $user, StudentProfile $student): bool
+    {
+        return $user->can(Permission::ManageStudents->value) && $student->user_id !== $user->id;
+    }
 }

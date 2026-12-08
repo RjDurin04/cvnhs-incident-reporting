@@ -4,6 +4,7 @@ namespace App\Features\Students\Actions;
 
 use App\Enums\UserStatus;
 use App\Features\Students\Services\StudentDefaultPasswordService;
+use App\Features\Students\Services\StudentNameNormalizer;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AuthAudit;
@@ -14,6 +15,7 @@ class CreateStudentAction
 {
     public function __construct(
         private readonly StudentDefaultPasswordService $passwordService,
+        private readonly StudentNameNormalizer $nameNormalizer,
     ) {}
 
     /**
@@ -29,14 +31,10 @@ class CreateStudentAction
     public function execute(array $attributes, ?User $actor = null, bool $recordAudit = true): StudentProfile
     {
         $lrn = $this->passwordService->normalizeLrn($attributes['lrn']);
-        $firstName = trim($attributes['first_name']);
-        $middleName = isset($attributes['middle_name']) && trim((string) $attributes['middle_name']) !== ''
-            ? trim((string) $attributes['middle_name'])
-            : null;
-        $lastName = trim($attributes['last_name']);
-        $suffix = isset($attributes['suffix']) && trim((string) $attributes['suffix']) !== ''
-            ? trim((string) $attributes['suffix'])
-            : null;
+        $firstName = $this->nameNormalizer->normalizeRequiredName($attributes['first_name']);
+        $middleName = $this->nameNormalizer->normalizeName($attributes['middle_name'] ?? null);
+        $lastName = $this->nameNormalizer->normalizeRequiredName($attributes['last_name']);
+        $suffix = $this->nameNormalizer->normalizeSuffix($attributes['suffix'] ?? null);
         $birthday = trim($attributes['birthday']);
 
         $displayName = trim(collect([$firstName, $middleName, $lastName, $suffix])->filter()->implode(' '));

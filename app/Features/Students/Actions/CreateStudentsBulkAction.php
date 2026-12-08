@@ -5,6 +5,7 @@ namespace App\Features\Students\Actions;
 use App\Enums\UserStatus;
 use App\Features\Students\Data\CsvPreviewRowData;
 use App\Features\Students\Services\StudentDefaultPasswordService;
+use App\Features\Students\Services\StudentNameNormalizer;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Support\AuthAudit;
@@ -19,6 +20,7 @@ class CreateStudentsBulkAction
 
     public function __construct(
         private readonly StudentDefaultPasswordService $passwordService,
+        private readonly StudentNameNormalizer $nameNormalizer,
     ) {}
 
     /**
@@ -75,14 +77,19 @@ class CreateStudentsBulkAction
                         continue;
                     }
 
+                    $firstName = $this->nameNormalizer->normalizeRequiredName($row->firstName);
+                    $middleName = $this->nameNormalizer->normalizeName($row->middleName);
+                    $lastName = $this->nameNormalizer->normalizeRequiredName($row->lastName);
+                    $suffix = $this->nameNormalizer->normalizeSuffix($row->suffix);
+
                     $displayName = trim(collect([
-                        $row->firstName,
-                        $row->middleName,
-                        $row->lastName,
-                        $row->suffix,
+                        $firstName,
+                        $middleName,
+                        $lastName,
+                        $suffix,
                     ])->filter()->implode(' '));
 
-                    $defaultPassword = $this->passwordService->generate($row->lastName, $row->birthday);
+                    $defaultPassword = $this->passwordService->generate($lastName, $row->birthday);
 
                     $user = User::query()->create([
                         'name' => $displayName,
@@ -104,10 +111,10 @@ class CreateStudentsBulkAction
                     $profileRows[] = [
                         'user_id' => $user->getKey(),
                         'lrn' => $row->lrn,
-                        'first_name' => $row->firstName,
-                        'middle_name' => $row->middleName,
-                        'last_name' => $row->lastName,
-                        'suffix' => $row->suffix,
+                        'first_name' => $firstName,
+                        'middle_name' => $middleName,
+                        'last_name' => $lastName,
+                        'suffix' => $suffix,
                         'birthday' => $row->birthday,
                         'created_by' => $actor?->getKey(),
                         'created_at' => $now,

@@ -1,21 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    Calendar,
     CheckCircle2,
+    ChevronRight,
     Clock,
     FileText,
     GraduationCap,
     Lock,
+    MapPin,
+    Paperclip,
     Search,
     ShieldAlert,
 } from 'lucide-react';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
+import { IncidentStatusBadge } from '@/components/blocks/incident-status-badge';
 import {
     SectionCard,
     SectionCardContent,
     SectionCardHeader,
 } from '@/components/common/section-card';
 import { CvnhsLogo } from '@/components/cvnhs-logo';
-import { IncidentsDataTable } from '@/components/tables/incidents-data-table';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import admin from '@/routes/admin';
@@ -39,6 +44,17 @@ type Props = {
 };
 
 export default function AdminDashboard({ stats, categoryBreakdown, recentIncidents }: Props) {
+    const formatDate = (iso: string | null) => {
+        if (!iso) return '—';
+        return new Date(iso).toLocaleString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+        });
+    };
+
     const statCards = [
         { label: 'Total Reports', value: stats.total_reports, icon: FileText },
         { label: 'Pending / Under Review', value: stats.pending_review, icon: Clock },
@@ -148,14 +164,84 @@ export default function AdminDashboard({ stats, categoryBreakdown, recentInciden
                             }
                         />
                         <SectionCardContent className="p-2.5 sm:p-3">
-                            <IncidentsDataTable
-                                incidents={recentIncidents}
-                                showReporter
-                                getDetailHref={(item) =>
-                                    admin.incidents.show.url({ incident: item.reference_code })
-                                }
-                                emptyMessage="No incident reports have been submitted yet."
-                            />
+                            {recentIncidents.length === 0 ? (
+                                <div className="text-muted-foreground rounded-lg border border-dashed py-10 text-center text-xs">
+                                    No incident reports have been submitted yet.
+                                </div>
+                            ) : (
+                                <ul className="divide-y overflow-hidden rounded-lg border">
+                                    {recentIncidents.map((incident) => (
+                                        <li key={incident.id}>
+                                            <Link
+                                                href={admin.incidents.show.url({
+                                                    incident: incident.reference_code,
+                                                })}
+                                                className="group hover:bg-secondary/40 focus-visible:ring-ring flex items-center justify-between gap-3 px-3 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                                            >
+                                                <div className="min-w-0 flex-1 space-y-1.5">
+                                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                        <IncidentCategoryBadge
+                                                            category={incident.category}
+                                                        />
+                                                        <span className="truncate font-mono text-xs font-semibold">
+                                                            {incident.reference_code}
+                                                        </span>
+                                                        {incident.evidences_count > 0 && (
+                                                            <span
+                                                                className="text-muted-foreground inline-flex items-center gap-0.5 text-[11px]"
+                                                                title={`${incident.evidences_count} evidence file(s)`}
+                                                            >
+                                                                <Paperclip className="size-3 shrink-0" />
+                                                                {incident.evidences_count}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                                        {incident.is_anonymous ? (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="h-5 gap-1 px-1.5 text-[11px] font-normal"
+                                                            >
+                                                                <Lock className="size-2.5 shrink-0" />
+                                                                Anonymous
+                                                            </Badge>
+                                                        ) : (
+                                                            <span className="text-foreground truncate font-medium">
+                                                                {incident.reporter_display_name}
+                                                                {incident.reporter_lrn && (
+                                                                    <span className="text-muted-foreground ml-1 font-mono text-[11px] font-normal">
+                                                                        ({incident.reporter_lrn})
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                        )}
+
+                                                        <span className="inline-flex min-w-0 items-center gap-1">
+                                                            <MapPin className="size-3 shrink-0" />
+                                                            <span className="truncate">
+                                                                {incident.location}
+                                                            </span>
+                                                        </span>
+
+                                                        <span className="inline-flex shrink-0 items-center gap-1">
+                                                            <Calendar className="size-3 shrink-0" />
+                                                            <span>
+                                                                {formatDate(incident.occurred_at)}
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex shrink-0 items-center gap-2">
+                                                    <IncidentStatusBadge status={incident.status} />
+                                                    <ChevronRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5" />
+                                                </div>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </SectionCardContent>
                     </SectionCard>
                 </div>

@@ -3,6 +3,7 @@
 namespace App\Features\Students\Data;
 
 use App\Enums\UserStatus;
+use App\Features\Students\Services\StudentNameNormalizer;
 use App\Models\StudentProfile;
 use Carbon\CarbonInterface;
 use Spatie\LaravelData\Attributes\MapOutputName;
@@ -44,14 +45,20 @@ class StudentData extends Data
             ? $profile->birthday->format('Y-m-d')
             : (string) $profile->birthday;
 
+        $normalizer = app(StudentNameNormalizer::class);
+        $firstName = $normalizer->normalizeRequiredName($profile->first_name);
+        $middleName = $normalizer->normalizeName($profile->middle_name);
+        $lastName = $normalizer->normalizeRequiredName($profile->last_name);
+        $suffix = $normalizer->normalizeSuffix($profile->suffix);
+
         return new self(
             id: $profile->id,
             userId: $profile->user_id,
             lrn: $profile->lrn,
-            firstName: $profile->first_name,
-            middleName: $profile->middle_name,
-            lastName: $profile->last_name,
-            suffix: $profile->suffix,
+            firstName: $firstName,
+            middleName: $middleName,
+            lastName: $lastName,
+            suffix: $suffix,
             fullName: $profile->fullName(),
             birthday: $birthday,
             status: $status,

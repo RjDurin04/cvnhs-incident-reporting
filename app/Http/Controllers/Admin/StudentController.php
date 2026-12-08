@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserStatus;
 use App\Features\Students\Actions\CreateStudentAction;
 use App\Features\Students\Actions\CreateStudentsBulkAction;
+use App\Features\Students\Actions\DeleteStudentAction;
 use App\Features\Students\Actions\ResetStudentPasswordAction;
 use App\Features\Students\Actions\ToggleStudentStatusAction;
 use App\Features\Students\Data\CsvPreviewRowData;
@@ -173,6 +174,27 @@ class StudentController extends Controller
         ]);
 
         return back();
+    }
+
+    public function destroy(
+        Request $request,
+        StudentProfile $student,
+        DeleteStudentAction $deleteStudent,
+    ): RedirectResponse {
+        Gate::authorize('delete', $student);
+
+        $deleted = $deleteStudent->execute($student, $request->user());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => sprintf(
+                'Student account for %s (LRN: %s) has been deleted.',
+                $deleted['full_name'],
+                $deleted['lrn'],
+            ),
+        ]);
+
+        return redirect()->route('admin.students.index');
     }
 
     public function downloadTemplate(): StreamedResponse

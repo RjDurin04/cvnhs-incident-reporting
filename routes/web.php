@@ -80,6 +80,7 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
                 Route::post('students/import', [AdminStudentController::class, 'commitImport'])->name('students.import.commit');
                 Route::post('students/{student}/reset-password', [AdminStudentController::class, 'resetPassword'])->name('students.reset-password');
                 Route::patch('students/{student}/status', [AdminStudentController::class, 'toggleStatus'])->name('students.status');
+                Route::delete('students/{student}', [AdminStudentController::class, 'destroy'])->name('students.destroy');
             });
         });
 });

@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\IncidentCategory;
+use App\Enums\IncidentStatus;
 use App\Enums\UserStatus;
 use App\Features\Students\Jobs\ImportStudentsJob;
 use App\Features\Students\Services\StudentDefaultPasswordService;
+use App\Models\Incident;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -160,4 +163,119 @@ test('large CSV imports above synchronous threshold dispatch a queued job', func
     Queue::assertPushed(ImportStudentsJob::class, function (ImportStudentsJob $job): bool {
         return count($job->validRows) === 55;
     });
+});
+
+test('student names are normalized on single creation and CSV import', function (): void {
+    $admin = adminActor();
+
+    $this->actingAs($admin)
+        ->post(route('admin.students.store'), [
+            'lrn' => '123456789050',
+            'first_name' => '  JUAN   CARLOS ',
+            'middle_name' => 'santos-reyes',
+            'last_name' => 'DE LA CRUZ',
+            'suffix' => 'jr',
+            'birthday' => '2006-08-19',
+        ])
+        ->assertRedirect(route('admin.students.index'));
+
+    $profile = StudentProfile::query()->where('lrn', '123456789050')->firstOrFail();
+
+    expect($profile->first_name)->toBe('Juan Carlos');
+    expect($profile->middle_name)->toBe('Santos-Reyes');
+    expect($profile->last_name)->toBe('De La Cruz');
+    expect($profile->suffix)->toBe('Jr.');
+    expect($profile->fullName())->toBe('Juan Carlos Santos-Reyes De La Cruz Jr.');
+    expect($profile->user->name)->toBe('Juan Carlos Santos-Reyes De La Cruz Jr.');
+
+    $csvBody = implode("\n", [
+        'LRN,firstname,middle name,lastname,suffix,birthday',
+        '123456789051,MARIA CLARA,o\'connor,diaz,iii,2007-02-11',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('normalized.csv', $csvBody);
+
+    $this->actingAs($admin)
+        ->post(route('admin.students.import.commit'), ['csv_file' => $file])
+        ->assertRedirect(route('admin.students.index'));
+
+    $imported = StudentProfile::query()->where('lrn', '123456789051')->firstOrFail();
+
+    expect($imported->first_name)->toBe('Maria Clara');
+    expect($imported->middle_name)->toBe("O'Connor");
+    expect($imported->last_name)->toBe('Diaz');
+    expect($imported->suffix)->toBe('III');
+    expect($imported->fullName())->toBe("Maria Clara O'Connor Diaz III");
+    expect($imported->user->name)->toBe("Maria Clara O'Connor Diaz III");
+});
+
+test('admin can delete a student account while preserving submitted incident reports', function (): void {
+    $admin = adminActor();
+
+    $this->actingAs($admin)
+        ->post(route('admin.students.store'), [
+            'lrn' => '123456789099',
+            'first_name' => 'ANA',
+            'last_name' => 'REYES',
+            'birthday' => '2007-06-15',
+        ])
+        ->assertRedirect(route('admin.students.index'));
+
+    $profile = StudentProfile::query()->where('lrn', '123456789099')->firstOrFail();
+    $studentUserId = $profile->user_id;
+
+    $incident = Incident::query()->create([
+        'reference_code' => 'INCIDENT-20261208-TEST01',
+        'reporter_id' => $studentUserId,
+        'is_anonymous' => false,
+        'category' => IncidentCategory::Bullying,
+        'status' => IncidentStatus::Submitted,
+        'occurred_at' => now()->subDay(),
+        'location' => 'Library',
+        'description' => 'Sample incident submitted before account deletion.',
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.students.destroy', ['student' => $profile->id]))
+        ->assertRedirect(route('admin.students.index'));
+
+    expect(StudentProfile::query()->find($profile->id))->toBeNull();
+    expect(User::query()->find($studentUserId))->toBeNull();
+    expect($incident->fresh()?->reporter_id)->toBeNull();
+
+    $this->assertDatabaseHas('auth_audit_logs', [
+        'event' => 'student_account_deleted',
+        'actor_id' => $admin->id,
+        'target_user_id' => $studentUserId,
+        'login_identifier' => '123456789099',
+        'success' => true,
+    ]);
+});
+
+test('non-admin student cannot delete another student account', function (): void {
+    $admin = adminActor();
+
+    $this->actingAs($admin)->post(route('admin.students.store'), [
+        'lrn' => '123456789081',
+        'first_name' => 'Student',
+        'last_name' => 'One',
+        'birthday' => '2007-01-01',
+    ]);
+    $this->actingAs($admin)->post(route('admin.students.store'), [
+        'lrn' => '123456789082',
+        'first_name' => 'Student',
+        'last_name' => 'Two',
+        'birthday' => '2007-01-02',
+    ]);
+
+    $studentOne = StudentProfile::query()->where('lrn', '123456789081')->firstOrFail();
+    $studentTwo = StudentProfile::query()->where('lrn', '123456789082')->firstOrFail();
+
+    $studentOne->user->forceFill(['must_change_password' => false])->save();
+
+    $this->actingAs($studentOne->user)
+        ->delete(route('admin.students.destroy', ['student' => $studentTwo->id]))
+        ->assertForbidden();
+
+    expect(StudentProfile::query()->find($studentTwo->id))->not->toBeNull();
 });
