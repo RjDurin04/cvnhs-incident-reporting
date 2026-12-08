@@ -300,3 +300,78 @@ test('non-admin student cannot delete another student account', function (): voi
 
     expect(StudentProfile::query()->find($studentTwo->id))->not->toBeNull();
 });
+
+test('admin can edit student name, email, and birthday with required field validation', function (): void {
+    $admin = adminActor();
+
+    $this->actingAs($admin)->post(route('admin.students.store'), [
+        'lrn' => '123456789060',
+        'first_name' => 'Pedro',
+        'last_name' => 'Cruz',
+        'birthday' => '2007-03-10',
+    ])->assertRedirect(route('admin.students.index'));
+
+    $profile = StudentProfile::query()->where('lrn', '123456789060')->firstOrFail();
+
+    // Missing required fields (first_name, last_name, email, birthday) rejected
+    $this->actingAs($admin)
+        ->patch(route('admin.students.update', ['student' => $profile->id]), [
+            'first_name' => '',
+            'last_name' => '',
+            'email' => '',
+            'birthday' => '',
+        ])
+        ->assertSessionHasErrors(['first_name', 'last_name', 'email', 'birthday']);
+
+    // Valid edit updates both student profile and user account, normalizing names and email
+    $this->actingAs($admin)
+        ->patch(route('admin.students.update', ['student' => $profile->id]), [
+            'first_name' => '  PEDRO MIGUEL ',
+            'middle_name' => 'santos',
+            'last_name' => 'DE LA CRUZ',
+            'suffix' => 'jr',
+            'email' => '  PEDRO.CRUZ@EXAMPLE.COM ',
+            'birthday' => '2007-04-15',
+        ])
+        ->assertRedirect();
+
+    $profile->refresh()->load('user');
+
+    expect($profile->first_name)->toBe('Pedro Miguel');
+    expect($profile->middle_name)->toBe('Santos');
+    expect($profile->last_name)->toBe('De La Cruz');
+    expect($profile->suffix)->toBe('Jr.');
+    expect($profile->birthday->format('Y-m-d'))->toBe('2007-04-15');
+    expect($profile->user->name)->toBe('Pedro Miguel Santos De La Cruz Jr.');
+    expect($profile->user->email)->toBe('pedro.cruz@example.com');
+
+    $this->assertDatabaseHas('auth_audit_logs', [
+        'event' => 'student_account_updated',
+        'actor_id' => $admin->id,
+        'target_user_id' => $profile->user_id,
+        'login_identifier' => '123456789060',
+        'success' => true,
+    ]);
+
+    // Keeping same email succeeds; using admin's email is rejected as duplicate
+    $this->actingAs($admin)
+        ->patch(route('admin.students.update', ['student' => $profile->id]), [
+            'first_name' => 'Pedro Miguel',
+            'last_name' => 'De La Cruz',
+            'email' => $admin->email,
+            'birthday' => '2007-04-15',
+        ])
+        ->assertSessionHasErrors('email');
+
+    // Non-admin student cannot edit student accounts
+    $profile->user->forceFill(['must_change_password' => false])->save();
+
+    $this->actingAs($profile->user)
+        ->patch(route('admin.students.update', ['student' => $profile->id]), [
+            'first_name' => 'Hacked',
+            'last_name' => 'Name',
+            'email' => 'hacked@example.com',
+            'birthday' => '2007-04-15',
+        ])
+        ->assertForbidden();
+});

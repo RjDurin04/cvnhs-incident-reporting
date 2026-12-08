@@ -19,11 +19,48 @@ export default function AdminIncidentPrint({ incident, generatedAt }: Props) {
         });
     };
 
+    const details: Array<{ label: string; value: string; highlight?: boolean }> = [
+        {
+            label: 'Severity Level',
+            value: incident.severity_label,
+            highlight: incident.severity === 'very_high',
+        },
+        { label: 'Category', value: incident.category_label },
+        { label: 'Current Status', value: incident.status_label },
+        {
+            label: 'Reporter Identity',
+            value: [
+                incident.reporter_display_name,
+                incident.reporter_lrn ? `LRN: ${incident.reporter_lrn}` : null,
+                incident.reporter_email ? incident.reporter_email : null,
+            ]
+                .filter(Boolean)
+                .join(' · '),
+        },
+        {
+            label: 'Submission Mode',
+            value: incident.is_anonymous ? 'Anonymous (Protected)' : 'Named Report',
+        },
+        { label: 'Incident Date & Time', value: formatDateTime(incident.occurred_at) },
+        { label: 'Location / Platform', value: incident.location },
+    ];
+
     return (
         <>
             <Head title={`Print Report ${incident.reference_code}`} />
-            <div className="min-h-svh bg-white p-6 text-neutral-950 sm:p-10 print:p-0">
-                <div className="mx-auto max-w-3xl space-y-6">
+            <style>{`
+                @media print {
+                    @page {
+                        margin: 0;
+                    }
+                    html, body {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                }
+            `}</style>
+            <div className="min-h-svh bg-white p-6 text-neutral-950 sm:p-10 print:px-12 print:py-10 print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]">
+                <div className="mx-auto max-w-3xl space-y-5">
                     <div className="flex items-center justify-between border-b pb-4 print:hidden">
                         <Button variant="outline" size="sm" asChild className="gap-1.5">
                             <Link
@@ -60,90 +97,85 @@ export default function AdminIncidentPrint({ incident, generatedAt }: Props) {
                         </div>
                     </header>
 
-                    <section className="grid grid-cols-2 gap-3 rounded-md border border-neutral-300 p-4 text-xs">
-                        <div>
-                            <p className="text-neutral-500">Category</p>
-                            <p className="font-semibold">{incident.category_label}</p>
-                        </div>
-                        <div>
-                            <p className="text-neutral-500">Current Status</p>
-                            <p className="font-semibold">{incident.status_label}</p>
-                        </div>
-                        <div>
-                            <p className="text-neutral-500">Reporter Identity</p>
-                            <p className="font-semibold">
-                                {incident.reporter_display_name}
-                                {incident.reporter_lrn ? ` (LRN: ${incident.reporter_lrn})` : ''}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-neutral-500">Submission Mode</p>
-                            <p className="font-semibold">
-                                {incident.is_anonymous ? 'Anonymous (Protected)' : 'Named Report'}
-                            </p>
-                        </div>
-                        <div>
-                            <p className="text-neutral-500">Incident Date & Time</p>
-                            <p className="font-semibold">{formatDateTime(incident.occurred_at)}</p>
-                        </div>
-                        <div>
-                            <p className="text-neutral-500">Location / Platform</p>
-                            <p className="font-semibold">{incident.location}</p>
-                        </div>
-                    </section>
-
-                    <section className="space-y-2">
-                        <h2 className="text-sm font-semibold">Incident Narrative</h2>
-                        <div className="rounded-md border border-neutral-300 p-4 text-xs leading-relaxed whitespace-pre-wrap">
-                            {incident.description}
-                        </div>
-                    </section>
-
-                    <section className="space-y-2">
-                        <h2 className="text-sm font-semibold">
-                            Supporting Evidence Inventory ({incident.evidences.length})
+                    <section className="space-y-1.5">
+                        <h2 className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
+                            Incident Details
                         </h2>
-                        {incident.evidences.length === 0 ? (
-                            <p className="text-xs text-neutral-600">
-                                No supporting media or documents attached.
-                            </p>
-                        ) : (
-                            <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-300 text-xs">
-                                {incident.evidences.map((item) => (
-                                    <li
-                                        key={item.id}
-                                        className="flex items-center justify-between px-3 py-2"
+                        <dl className="divide-y divide-neutral-200 border-t border-b border-neutral-200 text-xs">
+                            {details.map((row) => (
+                                <div
+                                    key={row.label}
+                                    className="grid grid-cols-1 gap-0.5 py-2 sm:grid-cols-12 sm:gap-4"
+                                >
+                                    <dt className="font-medium text-neutral-500 sm:col-span-4">
+                                        {row.label}
+                                    </dt>
+                                    <dd
+                                        className={`sm:col-span-8 ${
+                                            row.highlight
+                                                ? 'font-bold text-red-700'
+                                                : 'font-semibold text-neutral-950'
+                                        }`}
                                     >
-                                        <span>
-                                            {item.original_name} ({item.media_type_label})
-                                        </span>
-                                        <span className="text-neutral-600">{item.human_size}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                                        {row.value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
                     </section>
 
-                    <section className="space-y-2">
-                        <h2 className="text-sm font-semibold">Status & Action History</h2>
-                        <ul className="space-y-2 rounded-md border border-neutral-300 p-4 text-xs">
+                    <section className="space-y-1.5">
+                        <h2 className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
+                            Incident Narrative
+                        </h2>
+                        <p className="text-xs leading-relaxed whitespace-pre-wrap text-neutral-900">
+                            {incident.description}
+                        </p>
+                    </section>
+
+                    {incident.findings && (
+                        <section className="space-y-1.5">
+                            <h2 className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
+                                Investigation Findings
+                            </h2>
+                            <p className="text-xs leading-relaxed whitespace-pre-wrap text-neutral-900">
+                                {incident.findings}
+                            </p>
+                        </section>
+                    )}
+
+                    {incident.dismissal_reason && (
+                        <section className="space-y-1.5">
+                            <h2 className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
+                                Reason for Dismissal
+                            </h2>
+                            <p className="text-xs leading-relaxed whitespace-pre-wrap text-neutral-900">
+                                {incident.dismissal_reason}
+                            </p>
+                        </section>
+                    )}
+
+                    <section className="space-y-1.5">
+                        <h2 className="text-xs font-semibold tracking-wider text-neutral-600 uppercase">
+                            Status &amp; Action History
+                        </h2>
+                        <ul className="divide-y divide-neutral-200 border-t border-b border-neutral-200 text-xs">
                             {incident.status_logs.map((log) => (
-                                <li
-                                    key={log.id}
-                                    className="border-b border-neutral-200 pb-2 last:border-0 last:pb-0"
-                                >
-                                    <div className="flex justify-between font-medium">
+                                <li key={log.id} className="py-2">
+                                    <div className="flex justify-between gap-2 font-medium">
                                         <span>
                                             {log.from_status_label
-                                                ? `${log.from_status_label} -> ${log.to_status_label}`
+                                                ? `${log.from_status_label} → ${log.to_status_label}`
                                                 : log.to_status_label}
                                         </span>
-                                        <span className="text-neutral-600">
+                                        <span className="shrink-0 text-neutral-600">
                                             {formatDateTime(log.created_at)}
                                         </span>
                                     </div>
                                     <p className="text-neutral-600">Actor: {log.actor_name}</p>
-                                    {log.remarks && <p className="mt-0.5">{log.remarks}</p>}
+                                    {log.remarks && (
+                                        <p className="mt-0.5 text-neutral-800">{log.remarks}</p>
+                                    )}
                                 </li>
                             ))}
                         </ul>

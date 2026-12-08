@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
                 Route::get('students/template', [AdminStudentController::class, 'downloadTemplate'])->name('students.template');
                 Route::post('students/import/preview', [AdminStudentController::class, 'previewImport'])->name('students.import.preview');
                 Route::post('students/import', [AdminStudentController::class, 'commitImport'])->name('students.import.commit');
+                Route::patch('students/{student}', [AdminStudentController::class, 'update'])->name('students.update');
                 Route::post('students/{student}/reset-password', [AdminStudentController::class, 'resetPassword'])->name('students.reset-password');
                 Route::patch('students/{student}/status', [AdminStudentController::class, 'toggleStatus'])->name('students.status');
                 Route::delete('students/{student}', [AdminStudentController::class, 'destroy'])->name('students.destroy');

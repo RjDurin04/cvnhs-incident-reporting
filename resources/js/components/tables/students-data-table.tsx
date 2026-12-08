@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
-import { Calendar, KeyRound, MoreHorizontal, Power, Trash2 } from 'lucide-react';
+import { Calendar, KeyRound, MoreHorizontal, Pencil, Power, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { EditStudentDialog } from '@/components/modals/edit-student-dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -38,6 +39,7 @@ type Props = {
 };
 
 export function StudentsDataTable({ students, canDelete = false }: Props) {
+    const [editTarget, setEditTarget] = useState<StudentItem | null>(null);
     const [resetTarget, setResetTarget] = useState<StudentItem | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<StudentItem | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -130,6 +132,16 @@ export function StudentsDataTable({ students, canDelete = false }: Props) {
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="col-span-2 min-h-9 gap-1.5 text-xs"
+                                    onClick={() => setEditTarget(student)}
+                                >
+                                    <Pencil className="size-3.5" />
+                                    Edit Details
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -235,6 +247,12 @@ export function StudentsDataTable({ students, canDelete = false }: Props) {
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                             <DropdownMenuItem
+                                                onClick={() => setEditTarget(student)}
+                                            >
+                                                <Pencil className="mr-2 size-3.5" />
+                                                Edit Details
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
                                                 onClick={() => setResetTarget(student)}
                                             >
                                                 <KeyRound className="mr-2 size-3.5" />
@@ -268,6 +286,11 @@ export function StudentsDataTable({ students, canDelete = false }: Props) {
                     </TableBody>
                 </Table>
             </div>
+
+            <EditStudentDialog
+                student={editTarget}
+                onOpenChange={(open) => !open && setEditTarget(null)}
+            />
 
             <AlertDialog
                 open={resetTarget !== null}

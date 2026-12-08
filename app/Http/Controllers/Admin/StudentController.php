@@ -8,6 +8,7 @@ use App\Features\Students\Actions\CreateStudentsBulkAction;
 use App\Features\Students\Actions\DeleteStudentAction;
 use App\Features\Students\Actions\ResetStudentPasswordAction;
 use App\Features\Students\Actions\ToggleStudentStatusAction;
+use App\Features\Students\Actions\UpdateStudentAction;
 use App\Features\Students\Data\CsvPreviewRowData;
 use App\Features\Students\Data\StudentData;
 use App\Features\Students\Jobs\ImportStudentsJob;
@@ -16,6 +17,7 @@ use App\Features\Students\Services\StudentCsvParser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ImportStudentsCsvRequest;
 use App\Http\Requests\Admin\StoreStudentRequest;
+use App\Http\Requests\Admin\UpdateStudentRequest;
 use App\Models\StudentProfile;
 use App\Support\SecuritySettings;
 use Illuminate\Http\RedirectResponse;
@@ -139,6 +141,27 @@ class StudentController extends Controller
         ]);
 
         return redirect()->route('admin.students.index');
+    }
+
+    public function update(
+        UpdateStudentRequest $request,
+        StudentProfile $student,
+        UpdateStudentAction $updateStudent,
+    ): RedirectResponse {
+        Gate::authorize('update', $student);
+
+        $updated = $updateStudent->execute($student, $request->validated(), $request->user());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => sprintf(
+                'Student account for %s (LRN: %s) updated.',
+                $updated->fullName(),
+                $updated->lrn,
+            ),
+        ]);
+
+        return back();
     }
 
     public function resetPassword(
