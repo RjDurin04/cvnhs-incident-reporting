@@ -16,7 +16,7 @@ createInertiaApp({
         switch (true) {
             case name === 'welcome' || name === 'admin/incidents/print':
                 return null;
-            case name.startsWith('auth/') || name === 'student/password/setup':
+            case name.startsWith('auth/') || name === 'student/password-setup':
                 return AuthLayout;
             case name === 'dashboard' || name.startsWith('student/'):
                 return StudentLayout;

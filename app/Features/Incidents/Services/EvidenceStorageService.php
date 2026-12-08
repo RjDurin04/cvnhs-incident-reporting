@@ -7,6 +7,7 @@ use App\Models\Incident;
 use App\Models\IncidentEvidence;
 use finfo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -74,6 +75,14 @@ class EvidenceStorageService
         $storedPath = Storage::disk($disk)->putFileAs($directory, $file, $filename);
 
         if (! is_string($storedPath) || $storedPath === '') {
+            Log::error('Failed to store supporting evidence file.', [
+                'disk' => $disk,
+                'incident_id' => $incident->id,
+                'directory' => $directory,
+                'mime_type' => $detectedMime,
+                'size_bytes' => $sizeBytes,
+            ]);
+
             throw ValidationException::withMessages([
                 'evidences' => 'Failed to store supporting evidence file.',
             ]);

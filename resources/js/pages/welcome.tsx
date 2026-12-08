@@ -253,10 +253,7 @@ export default function Welcome({ categories, canSubmitIncident, canAccessAdmin 
                                 <div className="bg-card border-primary/15 rounded-2xl border p-4 shadow-lg shadow-emerald-950/5 sm:p-5">
                                     {/* School Seal Header */}
                                     <div className="flex items-center gap-3 border-b pb-3.5">
-                                        <CvnhsLogo
-                                            size="md"
-                                            className="ring-primary/20 ring-2"
-                                        />
+                                        <CvnhsLogo size="md" className="ring-primary/20 ring-2" />
                                         <div>
                                             <p className="text-primary text-[11px] font-semibold tracking-wider uppercase">
                                                 Interactive Privacy Preview
