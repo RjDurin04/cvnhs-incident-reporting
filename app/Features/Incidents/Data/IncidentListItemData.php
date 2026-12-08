@@ -3,6 +3,7 @@
 namespace App\Features\Incidents\Data;
 
 use App\Enums\IncidentCategory;
+use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Models\Incident;
 use Carbon\CarbonInterface;
@@ -18,9 +19,12 @@ class IncidentListItemData extends Data
         public string $referenceCode,
         public IncidentCategory $category,
         public string $categoryLabel,
+        public IncidentSeverity $severity,
+        public string $severityLabel,
         public IncidentStatus $status,
         public string $statusLabel,
         public bool $isAnonymous,
+        public bool $isUnread,
         public string $reporterDisplayName,
         public ?string $reporterLrn,
         public ?string $occurredAt,
@@ -57,14 +61,19 @@ class IncidentListItemData extends Data
             ? null
             : ($incident->reporter->lrn ?? null);
 
+        $severity = $category->severity();
+
         return new self(
             id: $incident->id,
             referenceCode: $incident->reference_code,
             category: $category,
             categoryLabel: $category->label(),
+            severity: $severity,
+            severityLabel: $severity->label(),
             status: $status,
             statusLabel: $status->label(),
             isAnonymous: (bool) $incident->is_anonymous,
+            isUnread: $incident->viewed_at === null,
             reporterDisplayName: $reporterDisplayName,
             reporterLrn: $reporterLrn,
             occurredAt: $occurredAt,

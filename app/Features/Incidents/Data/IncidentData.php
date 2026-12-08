@@ -3,6 +3,7 @@
 namespace App\Features\Incidents\Data;
 
 use App\Enums\IncidentCategory;
+use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Models\Incident;
 use Carbon\CarbonInterface;
@@ -25,15 +26,19 @@ class IncidentData extends Data
         public string $referenceCode,
         public IncidentCategory $category,
         public string $categoryLabel,
+        public IncidentSeverity $severity,
+        public string $severityLabel,
         public IncidentStatus $status,
         public string $statusLabel,
         public bool $isAnonymous,
         public string $reporterDisplayName,
         public ?string $reporterLrn,
+        public ?string $reporterEmail,
         public ?string $occurredAt,
         public string $location,
         public string $description,
         public ?string $findings,
+        public ?string $dismissalReason,
         public ?string $reviewedAt,
         public ?string $resolvedAt,
         public ?string $createdAt,
@@ -72,6 +77,10 @@ class IncidentData extends Data
             ? null
             : ($incident->reporter->lrn ?? null);
 
+        $reporterEmail = $incident->is_anonymous
+            ? null
+            : ($incident->reporter->email ?? null);
+
         $evidences = $incident->evidences
             ->filter(fn ($evidence): bool => ! (bool) $evidence->is_admin_only)
             ->map(fn ($evidence): IncidentEvidenceData => IncidentEvidenceData::fromModel($evidence, $incident, $isAdminContext))
@@ -105,20 +114,26 @@ class IncidentData extends Data
             )
             : [];
 
+        $severity = $category->severity();
+
         return new self(
             id: $incident->id,
             referenceCode: $incident->reference_code,
             category: $category,
             categoryLabel: $category->label(),
+            severity: $severity,
+            severityLabel: $severity->label(),
             status: $status,
             statusLabel: $status->label(),
             isAnonymous: (bool) $incident->is_anonymous,
             reporterDisplayName: $reporterDisplayName,
             reporterLrn: $reporterLrn,
+            reporterEmail: $reporterEmail,
             occurredAt: self::iso($incident->occurred_at),
             location: $incident->location,
             description: $incident->description,
             findings: $incident->findings,
+            dismissalReason: $incident->dismissal_reason,
             reviewedAt: self::iso($incident->reviewed_at),
             resolvedAt: self::iso($incident->resolved_at),
             createdAt: self::iso($incident->created_at),

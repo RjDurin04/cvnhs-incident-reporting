@@ -64,6 +64,9 @@ class StudentCsvParser
                 ]);
             }
 
+            $rawEmail = $this->nullableTrim($line[$headerMap['email']] ?? null);
+            $normalizedEmail = $rawEmail !== null ? strtolower($rawEmail) : null;
+
             $rawRows[] = [
                 'row_number' => $rowNumber,
                 'lrn' => $this->passwordService->normalizeLrn((string) ($line[$headerMap['lrn']] ?? '')),
@@ -72,6 +75,7 @@ class StudentCsvParser
                 'last_name' => $this->nameNormalizer->normalizeRequiredName((string) ($line[$headerMap['last_name']] ?? '')),
                 'suffix' => $this->nameNormalizer->normalizeSuffix($this->nullableTrim($line[$headerMap['suffix']] ?? null)),
                 'birthday' => trim((string) ($line[$headerMap['birthday']] ?? '')),
+                'email' => $normalizedEmail,
             ];
         }
 
@@ -100,7 +104,24 @@ class StudentCsvParser
             ->flip()
             ->all();
 
+        $candidateEmails = collect($rawRows)
+            ->pluck('email')
+            ->filter(fn (?string $email): bool => $email !== null && $email !== '')
+            ->unique()
+            ->values()
+            ->all();
+
+        $existingUserEmails = $candidateEmails !== []
+            ? User::query()
+                ->whereIn('email', $candidateEmails)
+                ->pluck('email')
+                ->map(fn (string $email): string => strtolower($email))
+                ->flip()
+                ->all()
+            : [];
+
         $seenInCsv = [];
+        $seenEmailsInCsv = [];
         $parsedRows = [];
         $validCount = 0;
         $invalidCount = 0;
@@ -136,18 +157,34 @@ class StudentCsvParser
                 $errors[] = 'Birthday must use yyyy-mm-dd format and be a valid past date.';
             }
 
+            if ($row['email'] !== null) {
+                if (mb_strlen($row['email']) > 255 || filter_var($row['email'], FILTER_VALIDATE_EMAIL) === false) {
+                    $errors[] = 'Email address is invalid.';
+                }
+            }
+
             if ($row['lrn'] !== '' && isset($seenInCsv[$row['lrn']])) {
                 $status = 'duplicate_csv';
                 $errors[] = 'Duplicate LRN inside this CSV file.';
             } elseif ($row['lrn'] !== '' && (isset($existingUserLrns[$row['lrn']]) || isset($existingProfileLrns[$row['lrn']]))) {
                 $status = 'duplicate_db';
                 $errors[] = 'A student account with this LRN already exists.';
+            } elseif ($row['email'] !== null && isset($seenEmailsInCsv[$row['email']])) {
+                $status = 'duplicate_csv';
+                $errors[] = 'Duplicate email address inside this CSV file.';
+            } elseif ($row['email'] !== null && isset($existingUserEmails[$row['email']])) {
+                $status = 'duplicate_db';
+                $errors[] = 'An account with this email address already exists.';
             } elseif ($errors !== []) {
                 $status = 'invalid';
             }
 
             if ($row['lrn'] !== '') {
                 $seenInCsv[$row['lrn']] = true;
+            }
+
+            if ($row['email'] !== null) {
+                $seenEmailsInCsv[$row['email']] = true;
             }
 
             if ($status === 'valid') {
@@ -166,6 +203,7 @@ class StudentCsvParser
                 lastName: $row['last_name'],
                 suffix: $row['suffix'],
                 birthday: $row['birthday'],
+                email: $row['email'],
                 status: $status,
                 errors: $errors,
             );
@@ -201,6 +239,9 @@ class StudentCsvParser
             'last name' => 'last_name',
             'suffix' => 'suffix',
             'birthday' => 'birthday',
+            'email' => 'email',
+            'email address' => 'email',
+            'email_address' => 'email',
         ];
 
         $map = [];
@@ -225,6 +266,7 @@ class StudentCsvParser
 
         $map['middle_name'] ??= -1;
         $map['suffix'] ??= -1;
+        $map['email'] ??= -1;
 
         return $map;
     }

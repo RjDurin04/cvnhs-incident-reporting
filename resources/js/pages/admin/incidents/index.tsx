@@ -42,6 +42,7 @@ import admin from '@/routes/admin';
 import type {
     IncidentCategoryOption,
     IncidentListItem,
+    IncidentSeverityOption,
     IncidentStatusOption,
     PaginatedResponse,
 } from '@/types';
@@ -49,6 +50,7 @@ import type {
 type Filters = {
     search: string;
     category: string;
+    severity: string;
     status: string;
     anonymity: string;
     date_from: string;
@@ -59,6 +61,7 @@ type Props = {
     incidents: PaginatedResponse<IncidentListItem>;
     filters: Filters;
     categories: IncidentCategoryOption[];
+    severities: IncidentSeverityOption[];
     statuses: IncidentStatusOption[];
     canDeleteRecords: boolean;
 };
@@ -67,11 +70,13 @@ export default function AdminIncidentsIndex({
     incidents: paginator,
     filters,
     categories,
+    severities,
     statuses,
     canDeleteRecords,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [category, setCategory] = useState(filters.category);
+    const [severity, setSeverity] = useState(filters.severity);
     const [status, setStatus] = useState(filters.status);
     const [anonymity, setAnonymity] = useState(filters.anonymity);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
@@ -93,18 +98,20 @@ export default function AdminIncidentsIndex({
         });
     };
 
-    const activeFilterCount = [category, status, anonymity, dateFrom, dateTo].filter(
+    const activeFilterCount = [category, severity, status, anonymity, dateFrom, dateTo].filter(
         (v) => v !== '' && v !== 'all',
     ).length;
 
     const handleClearModalFilters = () => {
         setCategory('');
+        setSeverity('');
         setStatus('');
         setAnonymity('');
         setDateFrom('');
         setDateTo('');
         applyFilters({
             category: '',
+            severity: '',
             status: '',
             anonymity: '',
             date_from: '',
@@ -122,6 +129,7 @@ export default function AdminIncidentsIndex({
         const merged = {
             search,
             category,
+            severity,
             status,
             anonymity,
             date_from: dateFrom,
@@ -149,6 +157,7 @@ export default function AdminIncidentsIndex({
     const handleReset = () => {
         setSearch('');
         setCategory('');
+        setSeverity('');
         setStatus('');
         setAnonymity('');
         setDateFrom('');
@@ -292,6 +301,41 @@ export default function AdminIncidentsIndex({
                                                                     value={st.value}
                                                                 >
                                                                     {st.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="filter-severity">
+                                                        Severity Level
+                                                    </Label>
+                                                    <Select
+                                                        value={severity || 'all'}
+                                                        onValueChange={(value) =>
+                                                            setSeverity(
+                                                                value === 'all' ? '' : value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="filter-severity"
+                                                            size="sm"
+                                                            className="w-full text-xs"
+                                                        >
+                                                            <SelectValue placeholder="All Levels" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="all">
+                                                                All Levels
+                                                            </SelectItem>
+                                                            {severities.map((sev) => (
+                                                                <SelectItem
+                                                                    key={sev.value}
+                                                                    value={sev.value}
+                                                                >
+                                                                    {sev.label}
                                                                 </SelectItem>
                                                             ))}
                                                         </SelectContent>

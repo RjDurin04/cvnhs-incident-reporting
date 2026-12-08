@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { FilePlus2, FileText, GraduationCap, History, LayoutGrid, ShieldAlert } from 'lucide-react';
+import { FilePlus2, FileText, GraduationCap, LayoutGrid, ShieldAlert } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -18,10 +18,11 @@ import incidents from '@/routes/incidents';
 import { type NavItem, Permission } from '@/types';
 
 export function AppSidebar() {
-    const { auth } = usePage().props;
+    const { auth, adminBadges } = usePage().props;
     const permissions = auth.user?.permissions ?? [];
 
     const isCareCenterAdmin = permissions.includes(Permission.AccessAdmin);
+    const unreadIncidents = adminBadges?.unread_incidents ?? 0;
 
     const mainNavItems: NavItem[] = isCareCenterAdmin
         ? [
@@ -36,11 +37,7 @@ export function AppSidebar() {
                             title: 'Incident Reports',
                             href: admin.incidents.index(),
                             icon: ShieldAlert,
-                        },
-                        {
-                            title: 'History',
-                            href: admin.incidents.history(),
-                            icon: History,
+                            badge: unreadIncidents,
                         },
                     ]
                   : []),

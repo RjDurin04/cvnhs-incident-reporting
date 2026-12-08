@@ -24,7 +24,8 @@ class ImportStudentsJob implements ShouldQueue
      *     middle_name: ?string,
      *     last_name: string,
      *     suffix: ?string,
-     *     birthday: string
+     *     birthday: string,
+     *     email?: ?string
      * }>  $validRows
      */
     public function __construct(
@@ -54,6 +55,7 @@ class ImportStudentsJob implements ShouldQueue
                 lastName: $row['last_name'],
                 suffix: $row['suffix'],
                 birthday: $row['birthday'],
+                email: $row['email'] ?? null,
                 status: 'valid',
                 errors: [],
             ),

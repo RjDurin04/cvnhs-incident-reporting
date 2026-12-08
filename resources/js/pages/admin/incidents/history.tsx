@@ -39,11 +39,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import admin from '@/routes/admin';
-import type { IncidentCategoryOption, IncidentListItem, PaginatedResponse } from '@/types';
+import type {
+    IncidentCategoryOption,
+    IncidentListItem,
+    IncidentSeverityOption,
+    PaginatedResponse,
+} from '@/types';
 
 type Filters = {
     search: string;
     category: string;
+    severity: string;
     anonymity: string;
     date_from: string;
     date_to: string;
@@ -53,6 +59,7 @@ type Props = {
     incidents: PaginatedResponse<IncidentListItem>;
     filters: Filters;
     categories: IncidentCategoryOption[];
+    severities: IncidentSeverityOption[];
     canDeleteRecords: boolean;
 };
 
@@ -60,10 +67,12 @@ export default function AdminIncidentsHistory({
     incidents: paginator,
     filters,
     categories,
+    severities,
     canDeleteRecords,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [category, setCategory] = useState(filters.category);
+    const [severity, setSeverity] = useState(filters.severity);
     const [anonymity, setAnonymity] = useState(filters.anonymity);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
@@ -84,17 +93,19 @@ export default function AdminIncidentsHistory({
         });
     };
 
-    const activeFilterCount = [category, anonymity, dateFrom, dateTo].filter(
+    const activeFilterCount = [category, severity, anonymity, dateFrom, dateTo].filter(
         (v) => v !== '' && v !== 'all',
     ).length;
 
     const handleClearModalFilters = () => {
         setCategory('');
+        setSeverity('');
         setAnonymity('');
         setDateFrom('');
         setDateTo('');
         applyFilters({
             category: '',
+            severity: '',
             anonymity: '',
             date_from: '',
             date_to: '',
@@ -111,6 +122,7 @@ export default function AdminIncidentsHistory({
         const merged = {
             search,
             category,
+            severity,
             anonymity,
             date_from: dateFrom,
             date_to: dateTo,
@@ -137,6 +149,7 @@ export default function AdminIncidentsHistory({
     const handleReset = () => {
         setSearch('');
         setCategory('');
+        setSeverity('');
         setAnonymity('');
         setDateFrom('');
         setDateTo('');
@@ -252,6 +265,41 @@ export default function AdminIncidentsHistory({
                                             </DialogHeader>
 
                                             <div className="grid gap-3 py-2">
+                                                <div className="grid gap-1.5">
+                                                    <Label htmlFor="history-filter-severity">
+                                                        Severity Level
+                                                    </Label>
+                                                    <Select
+                                                        value={severity || 'all'}
+                                                        onValueChange={(value) =>
+                                                            setSeverity(
+                                                                value === 'all' ? '' : value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="history-filter-severity"
+                                                            size="sm"
+                                                            className="w-full text-xs"
+                                                        >
+                                                            <SelectValue placeholder="All Levels" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="all">
+                                                                All Levels
+                                                            </SelectItem>
+                                                            {severities.map((sev) => (
+                                                                <SelectItem
+                                                                    key={sev.value}
+                                                                    value={sev.value}
+                                                                >
+                                                                    {sev.label}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+
                                                 <div className="grid gap-1.5">
                                                     <Label htmlFor="history-filter-category">
                                                         Category

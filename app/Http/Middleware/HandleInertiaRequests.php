@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\IncidentStatus;
+use App\Enums\Permission;
 use App\Http\Resources\UserResource;
+use App\Models\Incident;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,11 +39,22 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $unreadIncidents = $user !== null && $user->can(Permission::ManageIncidents->value)
+            ? Incident::query()
+                ->whereNull('viewed_at')
+                ->where('status', '!=', IncidentStatus::Resolved->value)
+                ->count()
+            : 0;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user() ? UserResource::make($request->user())->resolve($request) : null,
+                'user' => $user ? UserResource::make($user)->resolve($request) : null,
+            ],
+            'adminBadges' => [
+                'unread_incidents' => $unreadIncidents,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

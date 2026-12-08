@@ -25,6 +25,7 @@ class CreateStudentAction
      *     middle_name?: ?string,
      *     last_name: string,
      *     suffix?: ?string,
+     *     email?: ?string,
      *     birthday: string
      * }  $attributes
      */
@@ -35,6 +36,8 @@ class CreateStudentAction
         $middleName = $this->nameNormalizer->normalizeName($attributes['middle_name'] ?? null);
         $lastName = $this->nameNormalizer->normalizeRequiredName($attributes['last_name']);
         $suffix = $this->nameNormalizer->normalizeSuffix($attributes['suffix'] ?? null);
+        $rawEmail = isset($attributes['email']) ? strtolower(trim((string) $attributes['email'])) : '';
+        $email = $rawEmail === '' ? null : $rawEmail;
         $birthday = trim($attributes['birthday']);
 
         $displayName = trim(collect([$firstName, $middleName, $lastName, $suffix])->filter()->implode(' '));
@@ -46,6 +49,7 @@ class CreateStudentAction
             $middleName,
             $lastName,
             $suffix,
+            $email,
             $birthday,
             $displayName,
             $defaultPassword,
@@ -53,7 +57,7 @@ class CreateStudentAction
         ): StudentProfile {
             $user = User::query()->create([
                 'name' => $displayName,
-                'email' => null,
+                'email' => $email,
                 'lrn' => $lrn,
                 'password' => $defaultPassword,
                 'must_change_password' => true,

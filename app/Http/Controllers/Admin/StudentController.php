@@ -108,6 +108,7 @@ class StudentController extends Controller
                     'last_name' => $row->lastName,
                     'suffix' => $row->suffix,
                     'birthday' => $row->birthday,
+                    'email' => $row->email,
                 ],
                 $validRows,
             );
@@ -210,9 +211,9 @@ class StudentController extends Controller
                 return;
             }
 
-            fputcsv($handle, ['LRN', 'firstname', 'middle name', 'lastname', 'suffix', 'birthday']);
-            fputcsv($handle, ['123456789012', 'Juan', 'Santos', 'Diaz', '', '2002-12-25']);
-            fputcsv($handle, ['123456789013', 'Maria', '', 'Dela Cruz', 'Jr.', '2008-05-14']);
+            fputcsv($handle, ['LRN', 'firstname', 'middle name', 'lastname', 'suffix', 'birthday', 'email']);
+            fputcsv($handle, ['123456789012', 'Juan', 'Santos', 'Diaz', '', '2002-12-25', 'juan.diaz@example.com']);
+            fputcsv($handle, ['123456789013', 'Maria', '', 'Dela Cruz', 'Jr.', '2008-05-14', '']);
 
             fclose($handle);
         }, 'cvnhs-students-import-template.csv', [

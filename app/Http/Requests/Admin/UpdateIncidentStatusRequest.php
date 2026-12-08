@@ -31,6 +31,12 @@ class UpdateIncidentStatusRequest extends FormRequest
                 'string',
                 'max:5000',
             ],
+            'dismissal_reason' => [
+                Rule::requiredIf(fn (): bool => $this->input('status') === IncidentStatus::Dismissed->value),
+                'nullable',
+                'string',
+                'max:2000',
+            ],
             'remarks' => ['nullable', 'string', 'max:1000'],
             'documents' => ['nullable', 'array', 'max:5'],
             'documents.*' => [

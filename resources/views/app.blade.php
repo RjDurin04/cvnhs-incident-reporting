@@ -3,17 +3,20 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="{{ ($appearance ?? 'light') === 'dark' ? 'dark' : 'light' }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
                 const appearance = '{{ $appearance ?? "light" }}';
+                const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
 
                 if (appearance === 'system') {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
                     if (prefersDark) {
                         document.documentElement.classList.add('dark');
+                        if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'dark');
                     }
                 }
             })();

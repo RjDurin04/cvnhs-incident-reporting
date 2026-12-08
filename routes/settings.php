@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\Settings\EmailNotificationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -33,4 +34,15 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::middleware('starter.permission:'.Permission::AccessAdmin->value)->group(function () {
+        Route::get('settings/email-notifications', [EmailNotificationController::class, 'edit'])
+            ->name('email-notifications.edit');
+        Route::patch('settings/email-notifications/toggle', [EmailNotificationController::class, 'toggle'])
+            ->name('email-notifications.toggle');
+        Route::post('settings/email-notifications/recipients', [EmailNotificationController::class, 'storeRecipient'])
+            ->name('email-notifications.recipients.store');
+        Route::delete('settings/email-notifications/recipients/{recipient}', [EmailNotificationController::class, 'destroyRecipient'])
+            ->name('email-notifications.recipients.destroy');
+    });
 });

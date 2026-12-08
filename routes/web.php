@@ -67,6 +67,9 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
                     ->name('incidents.status');
                 Route::post('incidents/{incident:reference_code}/notes', [AdminIncidentController::class, 'storeNote'])
                     ->name('incidents.notes');
+                Route::post('incidents/{incident:reference_code}/resend-notification', [AdminIncidentController::class, 'resendNotification'])
+                    ->middleware('throttle:6,1')
+                    ->name('incidents.resend-notification');
                 Route::get('incidents/{incident:reference_code}/print', [AdminIncidentController::class, 'print'])
                     ->name('incidents.print');
                 Route::get('incidents/{incident:reference_code}/evidence/{evidence}', [AdminIncidentEvidenceController::class, 'show'])

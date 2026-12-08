@@ -3,6 +3,7 @@
 namespace App\Features\Incidents\Queries;
 
 use App\Enums\IncidentCategory;
+use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Models\Incident;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ class AdminIncidentIndexQuery
      * @param  array{
      *     search?: ?string,
      *     category?: ?string,
+     *     severity?: ?string,
      *     status?: ?string,
      *     anonymity?: ?string,
      *     date_from?: ?string,
@@ -26,6 +28,7 @@ class AdminIncidentIndexQuery
     {
         $search = trim((string) ($filters['search'] ?? ''));
         $category = $filters['category'] ?? null;
+        $severity = $filters['severity'] ?? null;
         $status = $filters['status'] ?? null;
         $anonymity = $filters['anonymity'] ?? null;
         $dateFrom = $filters['date_from'] ?? null;
@@ -63,6 +66,17 @@ class AdminIncidentIndexQuery
             ->when(
                 is_string($category) && IncidentCategory::tryFrom($category) !== null,
                 fn (Builder $query) => $query->where('category', $category),
+            )
+            ->when(
+                is_string($severity) && IncidentSeverity::tryFrom($severity) !== null,
+                function (Builder $query) use ($severity): void {
+                    $severityEnum = IncidentSeverity::from($severity);
+                    $matchingCategories = array_map(
+                        fn (IncidentCategory $cat): string => $cat->value,
+                        IncidentCategory::forSeverity($severityEnum),
+                    );
+                    $query->whereIn('category', $matchingCategories);
+                },
             )
             ->when(
                 is_string($status) && IncidentStatus::tryFrom($status) !== null,

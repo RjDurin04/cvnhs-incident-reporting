@@ -20,6 +20,7 @@ class CsvPreviewRowData extends Data
         public string $lastName,
         public ?string $suffix,
         public string $birthday,
+        public ?string $email,
         public string $status,
         public array $errors,
     ) {}

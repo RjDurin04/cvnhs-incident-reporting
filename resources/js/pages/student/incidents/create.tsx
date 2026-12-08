@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Lock, Send, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { EvidenceUploader } from '@/components/blocks/evidence-uploader';
@@ -49,6 +49,7 @@ function currentLocalDateTime(): string {
 }
 
 export default function CreateIncident({ categories }: Props) {
+    const { auth } = usePage().props;
     const [confirmOpen, setConfirmOpen] = useState(false);
 
     const { data, setData, post, processing, errors, progress } = useForm<{
@@ -141,9 +142,24 @@ export default function CreateIncident({ categories }: Props) {
                                             Submit Anonymously (Protect My Identity)
                                         </AlertTitle>
                                         <AlertDescription className="text-[11px] leading-relaxed">
-                                            When turned on, your name and LRN are hidden from Care
-                                            Center staff, search results, exports, and printed
-                                            reports.
+                                            {data.is_anonymous ? (
+                                                'When turned on, your name, LRN, and email address are hidden from Care Center staff, search results, exports, and printed reports.'
+                                            ) : (
+                                                <>
+                                                    Your report will include your name
+                                                    {auth.user?.email ? (
+                                                        <>
+                                                            {' '}
+                                                            and email (
+                                                            <span className="font-mono">
+                                                                {auth.user.email}
+                                                            </span>
+                                                            )
+                                                        </>
+                                                    ) : null}{' '}
+                                                    so Care Center staff can follow up with you.
+                                                </>
+                                            )}
                                         </AlertDescription>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-2">

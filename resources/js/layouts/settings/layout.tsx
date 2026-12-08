@@ -1,34 +1,46 @@
-import { Link } from '@inertiajs/react';
-import { Palette, ShieldCheck, User } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { Mail, Palette, ShieldCheck, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editEmailNotifications } from '@/routes/email-notifications';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
-
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: User,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: ShieldCheck,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: Palette,
-    },
-];
+import { type NavItem, Permission } from '@/types';
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage().props;
+    const isAdmin = (auth.user?.permissions ?? []).includes(Permission.AccessAdmin);
+
+    const sidebarNavItems: NavItem[] = [
+        {
+            title: 'Profile',
+            href: edit(),
+            icon: User,
+        },
+        {
+            title: 'Security',
+            href: editSecurity(),
+            icon: ShieldCheck,
+        },
+        ...(isAdmin
+            ? [
+                  {
+                      title: 'Email Notifications',
+                      href: editEmailNotifications(),
+                      icon: Mail,
+                  },
+              ]
+            : []),
+        {
+            title: 'Appearance',
+            href: editAppearance(),
+            icon: Palette,
+        },
+    ];
 
     return (
         <div className="mx-auto w-full max-w-5xl px-3 py-3 sm:px-4 sm:py-3.5">

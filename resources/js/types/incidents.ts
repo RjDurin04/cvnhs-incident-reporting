@@ -15,6 +15,8 @@ export type IncidentCategoryValue =
     | 'student_misconduct'
     | 'other_safety_concern';
 
+export type IncidentSeverityValue = 'very_high' | 'high' | 'medium' | 'low';
+
 export type IncidentStatusValue =
     | 'submitted'
     | 'under_review'
@@ -28,6 +30,13 @@ export type IncidentCategoryOption = {
     value: IncidentCategoryValue;
     label: string;
     description: string;
+    severity?: IncidentSeverityValue;
+    severity_label?: string;
+};
+
+export type IncidentSeverityOption = {
+    value: IncidentSeverityValue;
+    label: string;
 };
 
 export type IncidentStatusOption = {
@@ -70,9 +79,12 @@ export type IncidentListItem = {
     reference_code: string;
     category: IncidentCategoryValue;
     category_label: string;
+    severity: IncidentSeverityValue;
+    severity_label: string;
     status: IncidentStatusValue;
     status_label: string;
     is_anonymous: boolean;
+    is_unread: boolean;
     reporter_display_name: string;
     reporter_lrn: string | null;
     occurred_at: string | null;
@@ -86,15 +98,19 @@ export type IncidentDetail = {
     reference_code: string;
     category: IncidentCategoryValue;
     category_label: string;
+    severity: IncidentSeverityValue;
+    severity_label: string;
     status: IncidentStatusValue;
     status_label: string;
     is_anonymous: boolean;
     reporter_display_name: string;
     reporter_lrn: string | null;
+    reporter_email: string | null;
     occurred_at: string | null;
     location: string;
     description: string;
     findings: string | null;
+    dismissal_reason: string | null;
     reviewed_at: string | null;
     resolved_at: string | null;
     created_at: string | null;

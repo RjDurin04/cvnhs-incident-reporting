@@ -9,6 +9,7 @@ export type StudentItem = {
     last_name: string;
     suffix: string | null;
     full_name: string;
+    email: string | null;
     birthday: string;
     status: `${UserStatus}`;
     must_change_password: boolean;
@@ -23,6 +24,7 @@ export type CsvPreviewRow = {
     last_name: string;
     suffix: string | null;
     birthday: string;
+    email: string | null;
     status: 'valid' | 'duplicate_csv' | 'duplicate_db' | 'invalid';
     errors: string[];
 };

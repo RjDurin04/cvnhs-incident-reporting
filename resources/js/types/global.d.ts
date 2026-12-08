@@ -12,6 +12,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            adminBadges?: {
+                unread_incidents: number;
+            };
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

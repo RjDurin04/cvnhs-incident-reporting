@@ -102,6 +102,15 @@ export default function StudentIncidentShow({ incident }: Props) {
                                 </p>
                             </div>
                         )}
+
+                        {incident.dismissal_reason && (
+                            <div className="space-y-1.5">
+                                <p className="text-xs font-medium">Reason for Dismissal</p>
+                                <p className="bg-muted/30 rounded-md border p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                                    {incident.dismissal_reason}
+                                </p>
+                            </div>
+                        )}
                     </SectionCardContent>
                 </SectionCard>
 

@@ -28,6 +28,7 @@ export function CreateStudentDialog({ open, onOpenChange }: Props) {
         middle_name: '',
         last_name: '',
         suffix: '',
+        email: '',
         birthday: '',
     });
 
@@ -148,15 +149,35 @@ export function CreateStudentDialog({ open, onOpenChange }: Props) {
                         </FormField>
                     </div>
 
-                    <FormField label="Birthday" htmlFor="create-birthday" error={errors.birthday}>
-                        <Input
-                            id="create-birthday"
-                            type="date"
-                            value={data.birthday}
-                            onChange={(e) => setData('birthday', e.target.value)}
-                            required
-                        />
-                    </FormField>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <FormField
+                            label="Birthday"
+                            htmlFor="create-birthday"
+                            error={errors.birthday}
+                        >
+                            <Input
+                                id="create-birthday"
+                                type="date"
+                                value={data.birthday}
+                                onChange={(e) => setData('birthday', e.target.value)}
+                                required
+                            />
+                        </FormField>
+
+                        <FormField
+                            label="Email Address (Optional)"
+                            htmlFor="create-email"
+                            error={errors.email}
+                        >
+                            <Input
+                                id="create-email"
+                                type="email"
+                                value={data.email}
+                                onChange={(e) => setData('email', e.target.value)}
+                                placeholder="student@example.com"
+                            />
+                        </FormField>
+                    </div>
 
                     <Alert className="bg-muted/40">
                         <AlertDescription className="text-xs leading-relaxed">

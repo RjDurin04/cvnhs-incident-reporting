@@ -4,12 +4,15 @@ namespace App\Features\Incidents\Actions;
 
 use App\Enums\IncidentStatus;
 use App\Features\Incidents\Services\EvidenceStorageService;
+use App\Mail\IncidentOutcomeNotificationMail;
 use App\Models\Incident;
 use App\Models\IncidentEvidence;
 use App\Models\User;
 use App\Support\AuthAudit;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -29,6 +32,7 @@ class UpdateIncidentStatusAction
         ?string $remarks = null,
         ?string $findings = null,
         array $documents = [],
+        ?string $dismissalReason = null,
     ): Incident {
         $currentStatus = $incident->status instanceof IncidentStatus
             ? $incident->status
@@ -46,10 +50,17 @@ class UpdateIncidentStatusAction
 
         $cleanRemarks = $remarks !== null && trim($remarks) !== '' ? trim($remarks) : null;
         $cleanFindings = $findings !== null && trim($findings) !== '' ? trim($findings) : null;
+        $cleanDismissalReason = $dismissalReason !== null && trim($dismissalReason) !== '' ? trim($dismissalReason) : null;
 
         if ($nextStatus === IncidentStatus::Resolved && $cleanFindings === null) {
             throw ValidationException::withMessages([
                 'findings' => 'Investigation findings are required before resolving a report.',
+            ]);
+        }
+
+        if ($nextStatus === IncidentStatus::Dismissed && $cleanDismissalReason === null) {
+            throw ValidationException::withMessages([
+                'dismissal_reason' => 'A reason for dismissal is required before dismissing a report.',
             ]);
         }
 
@@ -64,6 +75,7 @@ class UpdateIncidentStatusAction
                 $actor,
                 $cleanRemarks,
                 $cleanFindings,
+                $cleanDismissalReason,
                 $documents,
                 &$storedDocuments,
             ): void {
@@ -71,6 +83,10 @@ class UpdateIncidentStatusAction
                     'status' => $nextStatus,
                     'assigned_to' => $incident->assigned_to ?? $actor->id,
                 ];
+
+                if ($incident->viewed_at === null) {
+                    $updates['viewed_at'] = now();
+                }
 
                 if ($incident->reviewed_at === null && $nextStatus !== IncidentStatus::Submitted) {
                     $updates['reviewed_at'] = now();
@@ -81,8 +97,10 @@ class UpdateIncidentStatusAction
                     $updates['findings'] = $cleanFindings;
                 } elseif ($nextStatus === IncidentStatus::Dismissed) {
                     $updates['resolved_at'] = now();
+                    $updates['dismissal_reason'] = $cleanDismissalReason;
                 } elseif ($nextStatus === IncidentStatus::UnderReview) {
                     $updates['resolved_at'] = null;
+                    $updates['dismissal_reason'] = null;
                 }
 
                 $incident->forceFill($updates)->save();
@@ -122,6 +140,27 @@ class UpdateIncidentStatusAction
             'success' => true,
         ]);
 
-        return $incident->refresh()->load(['evidences', 'statusLogs.actor', 'notes.author']);
+        $refreshed = $incident->refresh()->load(['reporter', 'evidences', 'statusLogs.actor', 'notes.author']);
+
+        if (
+            in_array($nextStatus, [IncidentStatus::Resolved, IncidentStatus::Dismissed], true)
+            && $refreshed->reporter?->email !== null
+            && trim($refreshed->reporter->email) !== ''
+        ) {
+            try {
+                Mail::to($refreshed->reporter->email)->queue(
+                    new IncidentOutcomeNotificationMail($refreshed, $nextStatus->value, $cleanRemarks),
+                );
+            } catch (Throwable $exception) {
+                Log::error('Failed to queue incident outcome notification email to reporter.', [
+                    'incident_id' => $refreshed->id,
+                    'reference_code' => $refreshed->reference_code,
+                    'status' => $nextStatus->value,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return $refreshed;
     }
 }

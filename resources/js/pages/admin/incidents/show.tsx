@@ -6,6 +6,7 @@ import {
     Gavel,
     Info,
     Lock,
+    Mail,
     MapPin,
     Paperclip,
     Printer,
@@ -18,6 +19,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'r
 import { createPortal } from 'react-dom';
 import { EvidenceViewer } from '@/components/blocks/evidence-viewer';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
+import { IncidentSeverityBadge } from '@/components/blocks/incident-severity-badge';
 import { IncidentStatusBadge } from '@/components/blocks/incident-status-badge';
 import { FormField } from '@/components/forms/form-field';
 import {
@@ -47,6 +49,7 @@ import type { IncidentDetail, IncidentStatusValue } from '@/types';
 type Props = {
     incident: IncidentDetail;
     canDeleteRecords: boolean;
+    canResendNotification: boolean;
 };
 
 const STATUS_ORDER: Record<IncidentStatusValue, number> = {
@@ -78,10 +81,15 @@ const STATUS_DESCRIPTIONS: Array<{ label: string; description: string }> = [
     },
 ];
 
-export default function AdminIncidentShow({ incident, canDeleteRecords }: Props) {
+export default function AdminIncidentShow({
+    incident,
+    canDeleteRecords,
+    canResendNotification,
+}: Props) {
     const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [resending, setResending] = useState(false);
     const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
     const documentInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -91,6 +99,20 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
 
     const isInvestigating = incident.status === 'investigating';
     const isResolved = incident.status === 'resolved';
+
+    const handleResendNotification = () => {
+        if (resending) return;
+
+        setResending(true);
+        router.post(
+            admin.incidents.resendNotification.url({ incident: incident.reference_code }),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setResending(false),
+            },
+        );
+    };
 
     const handleDeleteIncident = () => {
         if (deleting) return;
@@ -111,11 +133,13 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
     const statusForm = useForm<{
         status: IncidentStatusValue | '';
         findings: string;
+        dismissal_reason: string;
         remarks: string;
         documents: File[];
     }>({
         status: defaultNextStatus,
         findings: '',
+        dismissal_reason: '',
         remarks: '',
         documents: [],
     });
@@ -126,6 +150,7 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
         setStatusFormData({
             status: defaultNextStatus,
             findings: '',
+            dismissal_reason: '',
             remarks: '',
             documents: [],
         });
@@ -170,9 +195,13 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
         ? { value: 'resolved' as const, label: 'Resolved' }
         : incident.allowed_transitions.find((opt) => opt.value === statusForm.data.status);
 
+    const isDismissing = !isInvestigating && statusForm.data.status === 'dismissed';
+
     const canSubmitStatus = isInvestigating
         ? statusForm.data.findings.trim().length > 0
-        : Boolean(statusForm.data.status);
+        : isDismissing
+          ? statusForm.data.dismissal_reason.trim().length > 0
+          : Boolean(statusForm.data.status);
 
     const handleStatusSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -196,6 +225,7 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                 statusForm.setData({
                     status: '',
                     findings: '',
+                    dismissal_reason: '',
                     remarks: '',
                     documents: [],
                 });
@@ -235,6 +265,19 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
             {headerActionsEl &&
                 createPortal(
                     <div className="flex items-center gap-1.5">
+                        {canResendNotification && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2.5 text-xs"
+                                disabled={resending}
+                                onClick={handleResendNotification}
+                            >
+                                {resending ? <Spinner /> : <Mail className="size-3" />}
+                                Resend Email
+                            </Button>
+                        )}
                         {canDeleteRecords && (
                             <Button
                                 type="button"
@@ -300,6 +343,14 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                                                     </span>
                                                 </>
                                             )}
+                                            {incident.reporter_email && (
+                                                <>
+                                                    <span className="text-muted-foreground">|</span>
+                                                    <span className="text-muted-foreground text-xs">
+                                                        {incident.reporter_email}
+                                                    </span>
+                                                </>
+                                            )}
                                         </>
                                     )}
                                 </dd>
@@ -350,6 +401,15 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
 
                             <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
                                 <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
+                                    Severity Level:
+                                </dt>
+                                <dd className="sm:col-span-8">
+                                    <IncidentSeverityBadge severity={incident.severity} />
+                                </dd>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-0.5 py-1.5 sm:grid-cols-12 sm:items-center sm:gap-3">
+                                <dt className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase sm:col-span-4">
                                     Incident Category:
                                 </dt>
                                 <dd className="sm:col-span-8">
@@ -377,6 +437,18 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                             </h2>
                             <p className="text-xs leading-relaxed whitespace-pre-wrap sm:text-[13px]">
                                 {incident.findings}
+                            </p>
+                        </section>
+                    )}
+
+                    {/* Reason for Dismissal */}
+                    {incident.dismissal_reason && (
+                        <section className="px-4 py-3">
+                            <h2 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                                Reason for Dismissal
+                            </h2>
+                            <p className="text-xs leading-relaxed whitespace-pre-wrap sm:text-[13px]">
+                                {incident.dismissal_reason}
                             </p>
                         </section>
                     )}
@@ -419,26 +491,35 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                             <h3 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
                                 Case Status Timeline
                             </h3>
-                            <ol className="space-y-2">
+                            <ol>
                                 {timelineSteps.map((step, index) => {
                                     const isCompleted = index < currentStepIndex;
                                     const isCurrent = index === currentStepIndex;
+                                    const isLast = index === timelineSteps.length - 1;
                                     const timestamp = getStepTimestamp(step.key);
 
                                     return (
                                         <li
                                             key={step.key}
-                                            className="flex items-start justify-between gap-2 text-xs"
+                                            className={`relative flex items-start justify-between gap-2 text-xs ${isLast ? '' : 'pb-3'}`}
                                         >
+                                            {!isLast && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={`absolute top-5 bottom-0 left-[7px] w-0.5 ${
+                                                        isCompleted
+                                                            ? 'bg-emerald-500/70'
+                                                            : 'bg-border'
+                                                    }`}
+                                                />
+                                            )}
                                             <div className="flex min-w-0 items-start gap-2">
-                                                {isCompleted ||
-                                                (isCurrent &&
-                                                    index === timelineSteps.length - 1) ? (
-                                                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                                                {isCompleted || (isCurrent && isLast) ? (
+                                                    <CheckCircle2 className="bg-background relative z-10 mt-0.5 size-4 shrink-0 rounded-full text-emerald-600" />
                                                 ) : isCurrent ? (
-                                                    <CircleDot className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                                                    <CircleDot className="bg-background relative z-10 mt-0.5 size-4 shrink-0 rounded-full text-amber-500" />
                                                 ) : (
-                                                    <Circle className="text-muted-foreground/40 mt-0.5 size-4 shrink-0" />
+                                                    <Circle className="bg-background text-muted-foreground/40 relative z-10 mt-0.5 size-4 shrink-0 rounded-full" />
                                                 )}
                                                 <div className="min-w-0">
                                                     <p
@@ -528,7 +609,17 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                                     {isInvestigating ? (
                                         <>
                                             <FormField
-                                                label="Investigation Findings"
+                                                label={
+                                                    <>
+                                                        Investigation Findings{' '}
+                                                        <span
+                                                            className="text-destructive"
+                                                            aria-hidden="true"
+                                                        >
+                                                            *
+                                                        </span>
+                                                    </>
+                                                }
                                                 htmlFor="resolution-findings"
                                                 error={statusForm.errors.findings}
                                             >
@@ -620,58 +711,96 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                                             </FormField>
                                         </>
                                     ) : (
-                                        <FormField
-                                            label="New Status"
-                                            htmlFor="next-status"
-                                            error={statusForm.errors.status}
-                                        >
-                                            <Select
-                                                value={statusForm.data.status}
-                                                onValueChange={(value) =>
-                                                    statusForm.setData(
-                                                        'status',
-                                                        value as IncidentStatusValue,
-                                                    )
-                                                }
+                                        <>
+                                            <FormField
+                                                label="New Status"
+                                                htmlFor="next-status"
+                                                error={statusForm.errors.status}
                                             >
-                                                <SelectTrigger
-                                                    id="next-status"
-                                                    size="sm"
-                                                    className="bg-background w-full text-xs"
+                                                <Select
+                                                    value={statusForm.data.status}
+                                                    onValueChange={(value) =>
+                                                        statusForm.setData(
+                                                            'status',
+                                                            value as IncidentStatusValue,
+                                                        )
+                                                    }
                                                 >
-                                                    <SelectValue placeholder="Select next status" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {incident.allowed_transitions.map((opt) => (
-                                                        <SelectItem
-                                                            key={opt.value}
-                                                            value={opt.value}
-                                                        >
-                                                            {opt.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </FormField>
+                                                    <SelectTrigger
+                                                        id="next-status"
+                                                        size="sm"
+                                                        className="bg-background w-full text-xs"
+                                                    >
+                                                        <SelectValue placeholder="Select next status" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {incident.allowed_transitions.map((opt) => (
+                                                            <SelectItem
+                                                                key={opt.value}
+                                                                value={opt.value}
+                                                            >
+                                                                {opt.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </FormField>
+
+                                            {isDismissing && (
+                                                <FormField
+                                                    label={
+                                                        <>
+                                                            Reason for Dismissal{' '}
+                                                            <span
+                                                                className="text-destructive"
+                                                                aria-hidden="true"
+                                                            >
+                                                                *
+                                                            </span>
+                                                        </>
+                                                    }
+                                                    htmlFor="dismissal-reason"
+                                                    error={statusForm.errors.dismissal_reason}
+                                                >
+                                                    <Textarea
+                                                        id="dismissal-reason"
+                                                        rows={3}
+                                                        maxLength={2000}
+                                                        className="bg-background min-h-[76px] text-xs"
+                                                        value={statusForm.data.dismissal_reason}
+                                                        onChange={(e) =>
+                                                            statusForm.setData(
+                                                                'dismissal_reason',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        placeholder="Explain why this incident report is being dismissed..."
+                                                        required
+                                                    />
+                                                </FormField>
+                                            )}
+                                        </>
                                     )}
 
-                                    <FormField
-                                        label="Remarks (Optional)"
-                                        htmlFor="status-remarks"
-                                        error={statusForm.errors.remarks}
-                                    >
-                                        <Textarea
-                                            id="status-remarks"
-                                            rows={2}
-                                            maxLength={1000}
-                                            className="bg-background min-h-[60px] text-xs"
-                                            value={statusForm.data.remarks}
-                                            onChange={(e) =>
-                                                statusForm.setData('remarks', e.target.value)
-                                            }
-                                            placeholder="Visible to the reporting student..."
-                                        />
-                                    </FormField>
+                                    {!isDismissing && (
+                                        <FormField
+                                            label="Remarks (Optional)"
+                                            htmlFor="status-remarks"
+                                            error={statusForm.errors.remarks}
+                                        >
+                                            <Textarea
+                                                id="status-remarks"
+                                                rows={2}
+                                                maxLength={1000}
+                                                className="bg-background min-h-[60px] text-xs"
+                                                value={statusForm.data.remarks}
+                                                onChange={(e) =>
+                                                    statusForm.setData('remarks', e.target.value)
+                                                }
+                                                placeholder="Visible to the reporting student..."
+                                            />
+                                        </FormField>
+                                    )}
 
                                     <Button
                                         type="submit"

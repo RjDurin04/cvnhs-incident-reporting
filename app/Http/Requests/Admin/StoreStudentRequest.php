@@ -22,6 +22,13 @@ class StoreStudentRequest extends FormRequest
                 'lrn' => $service->normalizeLrn((string) $this->input('lrn')),
             ]);
         }
+
+        if ($this->has('email')) {
+            $email = strtolower(trim((string) $this->input('email', '')));
+            $this->merge([
+                'email' => $email === '' ? null : $email,
+            ]);
+        }
     }
 
     /**
@@ -41,6 +48,7 @@ class StoreStudentRequest extends FormRequest
             'middle_name' => ['nullable', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100', 'regex:/[A-Za-z0-9]/'],
             'suffix' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'birthday' => ['required', 'date_format:Y-m-d', 'before:today', 'after_or_equal:1980-01-01'],
         ];
     }

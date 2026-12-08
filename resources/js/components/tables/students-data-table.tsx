@@ -99,6 +99,11 @@ export function StudentsDataTable({ students, canDelete = false }: Props) {
                                     <p className="text-muted-foreground font-mono text-xs">
                                         LRN: {student.lrn}
                                     </p>
+                                    {student.email && (
+                                        <p className="text-muted-foreground truncate text-xs">
+                                            {student.email}
+                                        </p>
+                                    )}
                                 </div>
                                 <Badge
                                     variant={student.status === 'active' ? 'default' : 'secondary'}
@@ -183,7 +188,14 @@ export function StudentsDataTable({ students, canDelete = false }: Props) {
                                     {student.lrn}
                                 </TableCell>
                                 <TableCell className="text-xs font-medium">
-                                    {student.full_name}
+                                    <div>
+                                        <p>{student.full_name}</p>
+                                        {student.email && (
+                                            <p className="text-muted-foreground text-[11px] font-normal">
+                                                {student.email}
+                                            </p>
+                                        )}
+                                    </div>
                                 </TableCell>
                                 <TableCell className="text-muted-foreground font-mono text-xs">
                                     {student.birthday}

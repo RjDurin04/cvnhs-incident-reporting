@@ -62,8 +62,40 @@ enum IncidentCategory: string
         };
     }
 
+    public function severity(): IncidentSeverity
+    {
+        return match ($this) {
+            self::WeaponsContraband,
+            self::SelfHarmMentalHealth,
+            self::SexualHarassment,
+            self::PhysicalViolence => IncidentSeverity::VeryHigh,
+            self::SubstanceAbuse,
+            self::Bullying,
+            self::CyberIncident,
+            self::FacilitySafetyHazard => IncidentSeverity::High,
+            self::VerbalEmotionalAbuse,
+            self::Discrimination,
+            self::Theft,
+            self::Vandalism => IncidentSeverity::Medium,
+            self::TruancyCuttingClasses,
+            self::StudentMisconduct,
+            self::OtherSafetyConcern => IncidentSeverity::Low,
+        };
+    }
+
     /**
-     * @return array<int, array{value: string, label: string, description: string}>
+     * @return array<int, self>
+     */
+    public static function forSeverity(IncidentSeverity $severity): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $category): bool => $category->severity() === $severity,
+        ));
+    }
+
+    /**
+     * @return array<int, array{value: string, label: string, description: string, severity: string, severity_label: string}>
      */
     public static function options(): array
     {
@@ -72,6 +104,8 @@ enum IncidentCategory: string
                 'value' => $category->value,
                 'label' => $category->label(),
                 'description' => $category->description(),
+                'severity' => $category->severity()->value,
+                'severity_label' => $category->severity()->label(),
             ],
             self::cases(),
         );

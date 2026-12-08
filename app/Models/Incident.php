@@ -22,9 +22,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'location',
     'description',
     'findings',
+    'dismissal_reason',
     'assigned_to',
     'reviewed_at',
     'resolved_at',
+    'viewed_at',
 ])]
 class Incident extends Model
 {
@@ -40,6 +42,7 @@ class Incident extends Model
             'occurred_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'viewed_at' => 'datetime',
         ];
     }
 

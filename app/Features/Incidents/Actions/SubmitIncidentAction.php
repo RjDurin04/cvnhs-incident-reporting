@@ -8,6 +8,7 @@ use App\Features\Incidents\Services\EvidenceStorageService;
 use App\Models\Incident;
 use App\Models\IncidentEvidence;
 use App\Models\User;
+use App\Support\NotificationSettings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -63,6 +64,10 @@ class SubmitIncidentAction
 
                 return $incident;
             });
+
+            if (NotificationSettings::isIncidentEmailEnabled()) {
+                NotificationSettings::dispatchNewIncidentEmail($incident);
+            }
 
             return $incident->load(['evidences', 'statusLogs']);
         } catch (Throwable $exception) {

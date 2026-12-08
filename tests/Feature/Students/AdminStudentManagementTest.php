@@ -142,7 +142,7 @@ test('admin can download sample CSV template', function (): void {
 
     $response->assertOk();
     expect($response->streamedContent())
-        ->toContain('LRN,firstname,"middle name",lastname,suffix,birthday');
+        ->toContain('LRN,firstname,"middle name",lastname,suffix,birthday,email');
 });
 
 test('large CSV imports above synchronous threshold dispatch a queued job', function (): void {

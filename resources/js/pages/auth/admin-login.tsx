@@ -24,11 +24,11 @@ export default function AdminLogin({ status, canResetPassword }: Props) {
 
             <PasskeyVerify />
 
-            <Form {...store.form()} resetOnSuccess={['password']} className="flex flex-col gap-3">
+            <Form {...store.form()} resetOnSuccess={['password']} className="flex flex-col gap-2.5">
                 {({ processing, errors }) => (
                     <>
                         <input type="hidden" name="portal" value="admin" />
-                        <div className="grid gap-3">
+                        <div className="grid gap-2.5">
                             <FormField
                                 label="Staff Email Address"
                                 htmlFor="email"

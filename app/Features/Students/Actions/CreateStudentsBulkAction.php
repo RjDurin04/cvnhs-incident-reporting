@@ -55,12 +55,27 @@ class CreateStudentsBulkAction
                 ->flip()
                 ->all();
 
+            $chunkEmails = array_values(array_filter(array_map(
+                fn (CsvPreviewRowData $row): ?string => $row->email !== null ? strtolower(trim($row->email)) : null,
+                $chunk,
+            )));
+
+            $existingUserEmails = $chunkEmails !== []
+                ? User::query()
+                    ->whereIn('email', $chunkEmails)
+                    ->pluck('email')
+                    ->map(fn (string $email): string => strtolower($email))
+                    ->flip()
+                    ->all()
+                : [];
+
             $now = now();
 
             DB::transaction(function () use (
                 $chunk,
                 $existingUserLrns,
                 $existingProfileLrns,
+                $existingUserEmails,
                 $studentRole,
                 $actor,
                 $now,
@@ -71,7 +86,15 @@ class CreateStudentsBulkAction
                 $profileRows = [];
 
                 foreach ($chunk as $row) {
-                    if (isset($existingUserLrns[$row->lrn]) || isset($existingProfileLrns[$row->lrn])) {
+                    $normalizedEmail = $row->email !== null && trim($row->email) !== ''
+                        ? strtolower(trim($row->email))
+                        : null;
+
+                    if (
+                        isset($existingUserLrns[$row->lrn])
+                        || isset($existingProfileLrns[$row->lrn])
+                        || ($normalizedEmail !== null && isset($existingUserEmails[$normalizedEmail]))
+                    ) {
                         $skipped++;
 
                         continue;
@@ -93,7 +116,7 @@ class CreateStudentsBulkAction
 
                     $user = User::query()->create([
                         'name' => $displayName,
-                        'email' => null,
+                        'email' => $normalizedEmail,
                         'lrn' => $row->lrn,
                         'password' => $defaultPassword,
                         'must_change_password' => true,

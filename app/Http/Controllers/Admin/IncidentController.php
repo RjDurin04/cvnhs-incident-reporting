@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\IncidentCategory;
+use App\Enums\IncidentSeverity;
 use App\Enums\IncidentStatus;
 use App\Features\Incidents\Actions\AddIncidentNoteAction;
 use App\Features\Incidents\Actions\DeleteIncidentAction;
@@ -15,6 +16,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreIncidentNoteRequest;
 use App\Http\Requests\Admin\UpdateIncidentStatusRequest;
 use App\Models\Incident;
+use App\Support\AuthAudit;
+use App\Support\NotificationSettings;
 use App\Support\SecuritySettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,11 +35,11 @@ class IncidentController extends Controller
         $filters = $request->only([
             'search',
             'category',
+            'severity',
             'status',
             'anonymity',
             'date_from',
             'date_to',
-            'scope',
         ]);
 
         $paginator = $query->execute([
@@ -51,12 +54,14 @@ class IncidentController extends Controller
             'filters' => [
                 'search' => (string) ($filters['search'] ?? ''),
                 'category' => (string) ($filters['category'] ?? ''),
+                'severity' => (string) ($filters['severity'] ?? ''),
                 'status' => (string) ($filters['status'] ?? ''),
                 'anonymity' => (string) ($filters['anonymity'] ?? ''),
                 'date_from' => (string) ($filters['date_from'] ?? ''),
                 'date_to' => (string) ($filters['date_to'] ?? ''),
             ],
             'categories' => IncidentCategory::options(),
+            'severities' => IncidentSeverity::options(),
             'statuses' => IncidentStatus::activeOptions(),
             'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
         ]);
@@ -69,6 +74,7 @@ class IncidentController extends Controller
         $filters = $request->only([
             'search',
             'category',
+            'severity',
             'anonymity',
             'date_from',
             'date_to',
@@ -86,11 +92,13 @@ class IncidentController extends Controller
             'filters' => [
                 'search' => (string) ($filters['search'] ?? ''),
                 'category' => (string) ($filters['category'] ?? ''),
+                'severity' => (string) ($filters['severity'] ?? ''),
                 'anonymity' => (string) ($filters['anonymity'] ?? ''),
                 'date_from' => (string) ($filters['date_from'] ?? ''),
                 'date_to' => (string) ($filters['date_to'] ?? ''),
             ],
             'categories' => IncidentCategory::options(),
+            'severities' => IncidentSeverity::options(),
             'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
         ]);
     }
@@ -99,9 +107,19 @@ class IncidentController extends Controller
     {
         Gate::authorize('view', $incident);
 
+        if ($incident->viewed_at === null) {
+            $incident->forceFill(['viewed_at' => now()])->save();
+        }
+
+        $status = $incident->status instanceof IncidentStatus
+            ? $incident->status
+            : IncidentStatus::from((string) $incident->status);
+
         return Inertia::render('admin/incidents/show', [
             'incident' => IncidentData::fromModel($incident, isAdminContext: true)->toArray(),
             'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
+            'canResendNotification' => $status === IncidentStatus::Submitted
+                && NotificationSettings::hasRequiredRecipients(),
         ]);
     }
 
@@ -123,6 +141,7 @@ class IncidentController extends Controller
             $request->validated('remarks'),
             $request->validated('findings'),
             is_array($documents) ? $documents : [],
+            $request->validated('dismissal_reason'),
         );
 
         Inertia::flash('toast', [
@@ -167,6 +186,7 @@ class IncidentController extends Controller
         $filters = $request->only([
             'search',
             'category',
+            'severity',
             'status',
             'anonymity',
             'date_from',
@@ -175,6 +195,50 @@ class IncidentController extends Controller
         ]);
 
         return $exporter->stream($filters, $request->user());
+    }
+
+    public function resendNotification(Request $request, Incident $incident): RedirectResponse
+    {
+        Gate::authorize('view', $incident);
+
+        $status = $incident->status instanceof IncidentStatus
+            ? $incident->status
+            : IncidentStatus::from((string) $incident->status);
+
+        if ($status !== IncidentStatus::Submitted) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'Notification emails can only be resent for reports that are still Filed.',
+            ]);
+
+            return back();
+        }
+
+        if (! NotificationSettings::hasRequiredRecipients()) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'Configure at least one TO email recipient in Settings → Email Notifications first.',
+            ]);
+
+            return back();
+        }
+
+        $queued = NotificationSettings::dispatchNewIncidentEmail($incident);
+
+        AuthAudit::record('incident_notification_resent', [
+            'actor' => $request->user(),
+            'login_identifier' => $incident->reference_code,
+            'success' => $queued,
+        ]);
+
+        Inertia::flash('toast', [
+            'type' => $queued ? 'success' : 'error',
+            'message' => $queued
+                ? sprintf('Notification email for %s has been resent to configured recipients.', $incident->reference_code)
+                : 'Unable to send notification email right now. Please check mail configuration.',
+        ]);
+
+        return back();
     }
 
     public function destroy(
