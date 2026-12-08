@@ -15,6 +15,7 @@ class IncidentData extends Data
 {
     /**
      * @param  array<int, IncidentEvidenceData>  $evidences
+     * @param  array<int, IncidentEvidenceData>  $investigationDocuments
      * @param  array<int, IncidentStatusLogData>  $statusLogs
      * @param  array<int, IncidentNoteData>  $notes
      * @param  array<int, array{value: string, label: string}>  $allowedTransitions
@@ -32,10 +33,12 @@ class IncidentData extends Data
         public ?string $occurredAt,
         public string $location,
         public string $description,
+        public ?string $findings,
         public ?string $reviewedAt,
         public ?string $resolvedAt,
         public ?string $createdAt,
         public array $evidences,
+        public array $investigationDocuments,
         public array $statusLogs,
         public array $notes,
         public array $allowedTransitions,
@@ -70,9 +73,18 @@ class IncidentData extends Data
             : ($incident->reporter->lrn ?? null);
 
         $evidences = $incident->evidences
+            ->filter(fn ($evidence): bool => ! (bool) $evidence->is_admin_only)
             ->map(fn ($evidence): IncidentEvidenceData => IncidentEvidenceData::fromModel($evidence, $incident, $isAdminContext))
             ->values()
             ->all();
+
+        $investigationDocuments = $isAdminContext
+            ? $incident->evidences
+                ->filter(fn ($evidence): bool => (bool) $evidence->is_admin_only)
+                ->map(fn ($evidence): IncidentEvidenceData => IncidentEvidenceData::fromModel($evidence, $incident, true))
+                ->values()
+                ->all()
+            : [];
 
         $statusLogs = $incident->statusLogs
             ->map(fn ($log): IncidentStatusLogData => IncidentStatusLogData::fromModel($log, (bool) $incident->is_anonymous))
@@ -106,10 +118,12 @@ class IncidentData extends Data
             occurredAt: self::iso($incident->occurred_at),
             location: $incident->location,
             description: $incident->description,
+            findings: $incident->findings,
             reviewedAt: self::iso($incident->reviewed_at),
             resolvedAt: self::iso($incident->resolved_at),
             createdAt: self::iso($incident->created_at),
             evidences: $evidences,
+            investigationDocuments: $investigationDocuments,
             statusLogs: $statusLogs,
             notes: $notes,
             allowedTransitions: $allowedTransitions,

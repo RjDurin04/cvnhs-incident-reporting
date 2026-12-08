@@ -37,7 +37,10 @@ class IncidentEvidenceData extends Data
             'evidence' => $evidence->id,
         ]);
 
-        $previewUrl = in_array($mediaType, [EvidenceMediaType::Image, EvidenceMediaType::Video], true)
+        $isPreviewable = in_array($mediaType, [EvidenceMediaType::Image, EvidenceMediaType::Video], true)
+            || in_array($evidence->mime_type, ['application/pdf', 'text/plain'], true);
+
+        $previewUrl = $isPreviewable
             ? route($routeName, [
                 'incident' => $incident->reference_code,
                 'evidence' => $evidence->id,

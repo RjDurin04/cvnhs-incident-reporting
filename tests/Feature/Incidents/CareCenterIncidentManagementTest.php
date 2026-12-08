@@ -66,7 +66,31 @@ test('Care Center admin can filter, update status, add confidential notes, print
             ->where('incidents.data.0.reference_code', $anonymousIncident->reference_code),
         );
 
-    // Status update + status log
+    // Sequential status updates: Filed cannot jump directly to Investigating or Resolved
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
+            'status' => IncidentStatus::Investigating->value,
+        ])
+        ->assertSessionHasErrors('status');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
+            'status' => IncidentStatus::UnderReview->value,
+            'remarks' => 'Initial review started.',
+        ])
+        ->assertRedirect();
+
+    expect($namedIncident->fresh()->status)->toBe(IncidentStatus::UnderReview);
+
+    // Under Review cannot jump directly to Resolved
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
+            'status' => IncidentStatus::Resolved->value,
+            'findings' => 'Skipped investigation.',
+        ])
+        ->assertSessionHasErrors('status');
+
+    // Under Review -> Investigating
     $this->actingAs($admin)
         ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
             'status' => IncidentStatus::Investigating->value,
@@ -76,12 +100,31 @@ test('Care Center admin can filter, update status, add confidential notes, print
 
     expect($namedIncident->fresh()->status)->toBe(IncidentStatus::Investigating);
 
-    // Invalid status transition (resolved -> submitted) rejected
+    // Investigating -> Resolved requires findings
     $this->actingAs($admin)
         ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
             'status' => IncidentStatus::Resolved->value,
         ])
+        ->assertSessionHasErrors('findings');
+
+    // Investigating -> Resolved with findings succeeds
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
+            'status' => IncidentStatus::Resolved->value,
+            'findings' => 'Both parties interviewed and mediation agreement signed.',
+            'remarks' => 'Case resolved.',
+        ])
         ->assertRedirect();
+
+    expect($namedIncident->fresh()->status)->toBe(IncidentStatus::Resolved);
+    expect($namedIncident->fresh()->findings)->toBe('Both parties interviewed and mediation agreement signed.');
+
+    // Resolved is terminal: no further status transitions allowed
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
+            'status' => IncidentStatus::UnderReview->value,
+        ])
+        ->assertSessionHasErrors('status');
 
     $this->actingAs($admin)
         ->patch(route('admin.incidents.status', ['incident' => $namedIncident->reference_code]), [
@@ -131,7 +174,7 @@ test('Care Center admin can filter, update status, add confidential notes, print
         ->toContain('123456789012');
 });
 
-test('resolved incidents move from incident reports page to history page and return if reopened', function (): void {
+test('resolved incidents move from incident reports page to history page and lock status updates', function (): void {
     $admin = User::factory()->create([
         'email' => 'care-history@cvnhs.edu.ph',
         'password' => Hash::make('AdminPass123!'),
@@ -168,10 +211,23 @@ test('resolved incidents move from incident reports page to history page and ret
         'description' => 'Incident that will be marked resolved.',
     ]);
 
-    // Mark second incident as resolved
+    // Progress sequentially: Filed -> Under Review -> Investigating -> Resolved
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
+            'status' => IncidentStatus::UnderReview->value,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
+            'status' => IncidentStatus::Investigating->value,
+        ])
+        ->assertRedirect();
+
     $this->actingAs($admin)
         ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
             'status' => IncidentStatus::Resolved->value,
+            'findings' => 'Mediation completed and parent notified.',
             'remarks' => 'Case resolved after mediation.',
         ])
         ->assertRedirect();
@@ -203,6 +259,15 @@ test('resolved incidents move from incident reports page to history page and ret
             ->where('incidents.data.0.reference_code', $resolvedIncident->reference_code),
         );
 
+    // Resolved incident detail exposes findings and zero allowed_transitions
+    $this->actingAs($admin)
+        ->get(route('admin.incidents.show', ['incident' => $resolvedIncident->reference_code]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incident.findings', 'Mediation completed and parent notified.')
+            ->has('incident.allowed_transitions', 0),
+        );
+
     // Scoped CSV exports respect active vs history separation
     $activeCsv = $this->actingAs($admin)
         ->get(route('admin.incidents.export', ['scope' => 'active']))
@@ -221,24 +286,6 @@ test('resolved incidents move from incident reports page to history page and ret
     expect($historyCsv)
         ->toContain($resolvedIncident->reference_code)
         ->not->toContain($activeIncident->reference_code);
-
-    // Reopening a resolved incident moves it back to Incident Reports and out of History
-    $this->actingAs($admin)
-        ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
-            'status' => IncidentStatus::UnderReview->value,
-            'remarks' => 'Reopened due to new evidence.',
-        ])
-        ->assertRedirect();
-
-    $this->actingAs($admin)
-        ->get(route('admin.incidents.history'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('incidents.data', 0));
-
-    $this->actingAs($admin)
-        ->get(route('admin.incidents.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('incidents.data', 2));
 
     // Students cannot access admin history page
     $this->actingAs($student)
@@ -291,7 +338,20 @@ test('incident report deletion is blocked when deletion protection is ON and all
 
     $this->actingAs($admin)
         ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
+            'status' => IncidentStatus::UnderReview->value,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
+            'status' => IncidentStatus::Investigating->value,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $resolvedIncident->reference_code]), [
             'status' => IncidentStatus::Resolved->value,
+            'findings' => 'Damage repaired and resolved.',
         ])
         ->assertRedirect();
 
@@ -339,4 +399,188 @@ test('incident report deletion is blocked when deletion protection is ON and all
         ->assertRedirect(route('admin.incidents.history'));
 
     expect(Incident::query()->find($resolvedIncident->id))->toBeNull();
+});
+
+test('admin can attach investigation documents on resolution that remain hidden from the reporter', function (): void {
+    Storage::fake('local');
+
+    $admin = User::factory()->create([
+        'email' => 'care-docs@cvnhs.edu.ph',
+        'password' => Hash::make('AdminPass123!'),
+        'status' => UserStatus::Active,
+    ]);
+    $admin->assignRole('admin');
+
+    $studentProfile = app(CreateStudentAction::class)->execute([
+        'lrn' => '123456789088',
+        'first_name' => 'Marco',
+        'middle_name' => null,
+        'last_name' => 'Villanueva',
+        'suffix' => null,
+        'birthday' => '2007-09-12',
+    ]);
+    $student = $studentProfile->user;
+    $student->forceFill(['must_change_password' => false])->save();
+
+    $submit = app(SubmitIncidentAction::class);
+
+    $incident = $submit->execute(
+        $student,
+        [
+            'category' => IncidentCategory::Bullying->value,
+            'is_anonymous' => false,
+            'occurred_at' => '2026-12-05 09:15:00',
+            'location' => 'Quadrangle',
+            'description' => 'Student reported repeated harassment during recess.',
+        ],
+        [UploadedFile::fake()->image('student-photo.jpg')],
+    );
+
+    // Move sequentially to Investigating
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $incident->reference_code]), [
+            'status' => IncidentStatus::UnderReview->value,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $incident->reference_code]), [
+            'status' => IncidentStatus::Investigating->value,
+        ])
+        ->assertRedirect();
+
+    // Resolve with findings, remarks, and admin-only investigation document
+    $adminDoc = UploadedFile::fake()->createWithContent('witness-statement.txt', 'Confidential witness interview transcript.');
+
+    $this->actingAs($admin)
+        ->patch(route('admin.incidents.status', ['incident' => $incident->reference_code]), [
+            'status' => IncidentStatus::Resolved->value,
+            'findings' => 'Witnesses corroborated the report; disciplinary counseling completed.',
+            'remarks' => 'Thank you for reporting. Action has been taken.',
+            'documents' => [$adminDoc],
+        ])
+        ->assertRedirect();
+
+    $adminEvidence = $incident->evidences()->where('is_admin_only', true)->firstOrFail();
+    Storage::disk($adminEvidence->disk)->assertExists($adminEvidence->path);
+
+    // Admin sees both reporter evidence and admin-only investigation documents
+    $this->actingAs($admin)
+        ->get(route('admin.incidents.show', ['incident' => $incident->reference_code]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incident.findings', 'Witnesses corroborated the report; disciplinary counseling completed.')
+            ->has('incident.evidences', 1)
+            ->has('incident.investigation_documents', 1)
+            ->where('incident.investigation_documents.0.id', $adminEvidence->id),
+        );
+
+    // Admin can download the investigation document
+    $this->actingAs($admin)
+        ->get(route('admin.incidents.evidence.show', [
+            'incident' => $incident->reference_code,
+            'evidence' => $adminEvidence->id,
+        ]))
+        ->assertOk();
+
+    // Reporter sees findings and remarks, ONLY their own evidence, and ZERO investigation documents
+    $this->actingAs($student)
+        ->get(route('incidents.show', ['incident' => $incident->reference_code]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incident.findings', 'Witnesses corroborated the report; disciplinary counseling completed.')
+            ->has('incident.evidences', 1)
+            ->has('incident.investigation_documents', 0),
+        );
+
+    // Reporter's index evidences_count excludes admin-only investigation documents
+    $this->actingAs($student)
+        ->get(route('incidents.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incidents.data.0.evidences_count', 1),
+        );
+
+    // Reporter cannot download admin-only document via student route (404) or admin route (403)
+    $this->actingAs($student)
+        ->get(route('incidents.evidence.show', [
+            'incident' => $incident->reference_code,
+            'evidence' => $adminEvidence->id,
+        ]))
+        ->assertNotFound();
+
+    $this->actingAs($student)
+        ->get(route('admin.incidents.evidence.show', [
+            'incident' => $incident->reference_code,
+            'evidence' => $adminEvidence->id,
+        ]))
+        ->assertForbidden();
+});
+
+test('uploaded images are downscaled and compressed and PDF/TXT documents support inline previews', function (): void {
+    Storage::fake('local');
+
+    $admin = User::factory()->create([
+        'email' => 'care-media@cvnhs.edu.ph',
+        'password' => Hash::make('AdminPass123!'),
+        'status' => UserStatus::Active,
+    ]);
+    $admin->assignRole('admin');
+
+    $studentProfile = app(CreateStudentAction::class)->execute([
+        'lrn' => '123456789066',
+        'first_name' => 'Sofia',
+        'middle_name' => null,
+        'last_name' => 'Mendoza',
+        'suffix' => null,
+        'birthday' => '2007-03-14',
+    ]);
+    $student = $studentProfile->user;
+    $student->forceFill(['must_change_password' => false])->save();
+
+    $largeImage = UploadedFile::fake()->image('large-photo.jpg', 2400, 1600);
+    $txtDoc = UploadedFile::fake()->createWithContent('statement.txt', 'Plain text statement preview.');
+
+    $incident = app(SubmitIncidentAction::class)->execute(
+        $student,
+        [
+            'category' => IncidentCategory::FacilitySafetyHazard->value,
+            'is_anonymous' => false,
+            'occurred_at' => '2026-12-06 10:00:00',
+            'location' => 'Science Building',
+            'description' => 'Broken railing on the second floor stairs.',
+        ],
+        [$largeImage, $txtDoc],
+    );
+
+    $storedImage = $incident->evidences()->where('mime_type', 'image/jpeg')->firstOrFail();
+    $storedImagePath = Storage::disk($storedImage->disk)->path($storedImage->path);
+    $dimensions = getimagesize($storedImagePath);
+
+    expect($dimensions)->not->toBeFalse();
+    expect($dimensions[0])->toBeLessThanOrEqual(1920);
+    expect($dimensions[1])->toBeLessThanOrEqual(1920);
+    expect($storedImage->size_bytes)->toBe(filesize($storedImagePath));
+
+    $storedTxt = $incident->evidences()->where('mime_type', 'text/plain')->firstOrFail();
+
+    // Admin detail includes preview_url for TXT document
+    $this->actingAs($admin)
+        ->get(route('admin.incidents.show', ['incident' => $incident->reference_code]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incident.evidences.1.preview_url', fn ($url) => is_string($url) && str_contains($url, 'inline=1')),
+        );
+
+    // Inline preview serves Content-Disposition: inline with UTF-8 text/plain
+    $inlineResponse = $this->actingAs($admin)
+        ->get(route('admin.incidents.evidence.show', [
+            'incident' => $incident->reference_code,
+            'evidence' => $storedTxt->id,
+            'inline' => 1,
+        ]))
+        ->assertOk();
+
+    expect((string) $inlineResponse->headers->get('Content-Disposition'))->toContain('inline');
+    expect((string) $inlineResponse->headers->get('Content-Type'))->toContain('text/plain');
 });

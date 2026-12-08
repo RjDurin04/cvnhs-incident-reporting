@@ -1,11 +1,51 @@
-import { Download, Eye, FileText, Film, Image as ImageIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Download, ExternalLink, Eye, FileText, Film, Image as ImageIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { IncidentEvidenceItem } from '@/types';
 
 export function EvidenceViewer({ evidences }: { evidences: IncidentEvidenceItem[] }) {
     const [selected, setSelected] = useState<IncidentEvidenceItem | null>(null);
+    const [textContent, setTextContent] = useState<string | null>(null);
+    const [textError, setTextError] = useState<string | null>(null);
+    const [textLoading, setTextLoading] = useState(false);
+
+    useEffect(() => {
+        if (selected?.mime_type !== 'text/plain' || !selected.preview_url) {
+            setTextContent(null);
+            setTextError(null);
+            setTextLoading(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        setTextLoading(true);
+        setTextError(null);
+        setTextContent(null);
+
+        fetch(selected.preview_url, {
+            credentials: 'same-origin',
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('Unable to load text preview.');
+                }
+                return response.text();
+            })
+            .then((content) => {
+                setTextContent(content);
+            })
+            .catch((err: unknown) => {
+                if (err instanceof DOMException && err.name === 'AbortError') return;
+                setTextError('Preview could not be loaded. Use Download to view this file.');
+            })
+            .finally(() => {
+                setTextLoading(false);
+            });
+
+        return () => controller.abort();
+    }, [selected]);
 
     if (evidences.length === 0) {
         return (
@@ -24,6 +64,9 @@ export function EvidenceViewer({ evidences }: { evidences: IncidentEvidenceItem[
         }
         return <FileText className="text-muted-foreground size-4 shrink-0" />;
     };
+
+    const isPdf = selected?.mime_type === 'application/pdf';
+    const isPlainText = selected?.mime_type === 'text/plain';
 
     return (
         <>
@@ -73,12 +116,13 @@ export function EvidenceViewer({ evidences }: { evidences: IncidentEvidenceItem[
             </ul>
 
             <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-                <DialogContent className="sm:max-w-2xl">
+                <DialogContent className="sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle className="truncate pr-6 text-sm">
                             {selected?.original_name}
                         </DialogTitle>
                     </DialogHeader>
+
                     {selected?.media_type === 'image' && selected.preview_url && (
                         <div className="bg-muted/30 flex max-h-[70vh] items-center justify-center overflow-hidden rounded-md border p-2">
                             <img
@@ -88,16 +132,67 @@ export function EvidenceViewer({ evidences }: { evidences: IncidentEvidenceItem[
                             />
                         </div>
                     )}
+
                     {selected?.media_type === 'video' && selected.preview_url && (
-                        <div className="overflow-hidden rounded-md border bg-black">
-                            <video
+                        <div className="space-y-2">
+                            <div className="overflow-hidden rounded-md border bg-black">
+                                <video
+                                    src={selected.preview_url}
+                                    controls
+                                    playsInline
+                                    preload="metadata"
+                                    className="max-h-[65vh] w-full"
+                                >
+                                    <track kind="captions" label="No captions available" />
+                                    Your browser does not support embedded video playback.
+                                </video>
+                            </div>
+                            <p className="text-muted-foreground text-[11px]">
+                                If playback does not start (for example, some `.mov` codecs), use
+                                Download to open the video locally.
+                            </p>
+                        </div>
+                    )}
+
+                    {isPdf && selected?.preview_url && (
+                        <div className="space-y-2">
+                            <iframe
                                 src={selected.preview_url}
-                                controls
-                                className="max-h-[65vh] w-full"
-                            >
-                                <track kind="captions" label="No captions available" />
-                                Your browser does not support embedded video playback.
-                            </video>
+                                title={selected.original_name}
+                                className="h-[70vh] w-full rounded-md border bg-white"
+                            />
+                            <div className="flex justify-end gap-2">
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs">
+                                    <a
+                                        href={selected.preview_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <ExternalLink className="size-3" />
+                                        Open in New Tab
+                                    </a>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild className="h-7 text-xs">
+                                    <a href={selected.download_url}>
+                                        <Download className="size-3" />
+                                        Download PDF
+                                    </a>
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    {isPlainText && selected?.preview_url && (
+                        <div className="bg-muted/30 max-h-[70vh] overflow-auto rounded-md border p-3">
+                            {textLoading ? (
+                                <p className="text-muted-foreground text-xs">Loading preview...</p>
+                            ) : textError ? (
+                                <p className="text-destructive text-xs">{textError}</p>
+                            ) : (
+                                <pre className="font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+                                    {textContent}
+                                </pre>
+                            )}
                         </div>
                     )}
                 </DialogContent>

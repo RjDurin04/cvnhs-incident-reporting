@@ -94,10 +94,12 @@ export type IncidentDetail = {
     occurred_at: string | null;
     location: string;
     description: string;
+    findings: string | null;
     reviewed_at: string | null;
     resolved_at: string | null;
     created_at: string | null;
     evidences: IncidentEvidenceItem[];
+    investigation_documents: IncidentEvidenceItem[];
     status_logs: IncidentStatusLogItem[];
     notes: IncidentNoteItem[];
     allowed_transitions: IncidentStatusOption[];

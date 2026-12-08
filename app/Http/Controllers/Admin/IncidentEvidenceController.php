@@ -8,7 +8,7 @@ use App\Models\Incident;
 use App\Models\IncidentEvidence;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class IncidentEvidenceController extends Controller
 {
@@ -17,7 +17,7 @@ class IncidentEvidenceController extends Controller
         Incident $incident,
         IncidentEvidence $evidence,
         EvidenceStorageService $storageService,
-    ): StreamedResponse {
+    ): Response {
         abort_unless($evidence->incident_id === $incident->id, 404);
 
         Gate::authorize('viewEvidence', $incident);

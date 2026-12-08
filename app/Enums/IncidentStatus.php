@@ -27,10 +27,10 @@ enum IncidentStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::Submitted => [self::UnderReview, self::Investigating, self::Resolved, self::Dismissed],
-            self::UnderReview => [self::Investigating, self::Resolved, self::Dismissed],
-            self::Investigating => [self::UnderReview, self::Resolved, self::Dismissed],
-            self::Resolved => [self::UnderReview],
+            self::Submitted => [self::UnderReview, self::Dismissed],
+            self::UnderReview => [self::Investigating, self::Dismissed],
+            self::Investigating => [self::Resolved],
+            self::Resolved => [],
             self::Dismissed => [self::UnderReview],
         };
     }

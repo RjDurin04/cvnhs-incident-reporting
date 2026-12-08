@@ -93,6 +93,15 @@ export default function StudentIncidentShow({ incident }: Props) {
                             <p className="text-xs font-medium">Supporting Evidence</p>
                             <EvidenceViewer evidences={incident.evidences} />
                         </div>
+
+                        {incident.findings && (
+                            <div className="space-y-1.5">
+                                <p className="text-xs font-medium">Investigation Findings</p>
+                                <p className="bg-muted/30 rounded-md border p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                                    {incident.findings}
+                                </p>
+                            </div>
+                        )}
                     </SectionCardContent>
                 </SectionCard>
 

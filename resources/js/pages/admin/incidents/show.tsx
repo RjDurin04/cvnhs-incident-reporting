@@ -4,13 +4,17 @@ import {
     Circle,
     CircleDot,
     Gavel,
+    Info,
     Lock,
     MapPin,
+    Paperclip,
     Printer,
     ShieldCheck,
     Trash2,
+    Upload,
+    X,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EvidenceViewer } from '@/components/blocks/evidence-viewer';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
@@ -36,6 +40,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import admin from '@/routes/admin';
 import type { IncidentDetail, IncidentStatusValue } from '@/types';
 
@@ -52,14 +57,40 @@ const STATUS_ORDER: Record<IncidentStatusValue, number> = {
     dismissed: 3,
 };
 
+const STATUS_DESCRIPTIONS: Array<{ label: string; description: string }> = [
+    { label: 'Filed', description: 'New report awaiting Care Center review.' },
+    {
+        label: 'Under Review',
+        description: 'Acknowledged and being evaluated (also used when reopening a case).',
+    },
+    {
+        label: 'Investigating',
+        description: 'Active inquiry, interviews, or evidence verification underway.',
+    },
+    {
+        label: 'Resolved',
+        description:
+            'Final decision recorded; moves automatically to History and locks further updates.',
+    },
+    {
+        label: 'Dismissed',
+        description: 'Closed without further action (e.g., duplicate or unsubstantiated).',
+    },
+];
+
 export default function AdminIncidentShow({ incident, canDeleteRecords }: Props) {
     const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [confirmStatusOpen, setConfirmStatusOpen] = useState(false);
+    const documentInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         setHeaderActionsEl(document.getElementById('app-header-actions'));
     }, []);
+
+    const isInvestigating = incident.status === 'investigating';
+    const isResolved = incident.status === 'resolved';
 
     const handleDeleteIncident = () => {
         if (deleting) return;
@@ -73,10 +104,50 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
         });
     };
 
-    const statusForm = useForm<{ status: IncidentStatusValue | ''; remarks: string }>({
-        status: incident.allowed_transitions[0]?.value ?? '',
+    const defaultNextStatus: IncidentStatusValue | '' = isInvestigating
+        ? 'resolved'
+        : (incident.allowed_transitions[0]?.value ?? '');
+
+    const statusForm = useForm<{
+        status: IncidentStatusValue | '';
+        findings: string;
+        remarks: string;
+        documents: File[];
+    }>({
+        status: defaultNextStatus,
+        findings: '',
         remarks: '',
+        documents: [],
     });
+
+    const setStatusFormData = statusForm.setData;
+
+    useEffect(() => {
+        setStatusFormData({
+            status: defaultNextStatus,
+            findings: '',
+            remarks: '',
+            documents: [],
+        });
+    }, [defaultNextStatus, setStatusFormData]);
+
+    const handleDocumentChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const picked = Array.from(e.target.files ?? []);
+        if (picked.length === 0) return;
+
+        const merged = [...statusForm.data.documents, ...picked].slice(0, 5);
+        statusForm.setData('documents', merged);
+        if (documentInputRef.current) {
+            documentInputRef.current.value = '';
+        }
+    };
+
+    const handleRemoveDocument = (index: number) => {
+        statusForm.setData(
+            'documents',
+            statusForm.data.documents.filter((_, i) => i !== index),
+        );
+    };
 
     const formatDateTime = (iso: string | null) => {
         if (!iso) return '—';
@@ -95,11 +166,43 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
         });
     };
 
+    const targetStatusOption = isInvestigating
+        ? { value: 'resolved' as const, label: 'Resolved' }
+        : incident.allowed_transitions.find((opt) => opt.value === statusForm.data.status);
+
+    const canSubmitStatus = isInvestigating
+        ? statusForm.data.findings.trim().length > 0
+        : Boolean(statusForm.data.status);
+
     const handleStatusSubmit = (e: FormEvent) => {
         e.preventDefault();
-        statusForm.patch(admin.incidents.status.url({ incident: incident.reference_code }), {
+        if (!canSubmitStatus || statusForm.processing) return;
+        setConfirmStatusOpen(true);
+    };
+
+    const handleConfirmStatusUpdate = () => {
+        if (statusForm.processing) return;
+
+        statusForm.transform((data) => ({
+            ...data,
+            _method: 'patch',
+        }));
+
+        statusForm.post(admin.incidents.status.url({ incident: incident.reference_code }), {
+            forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => statusForm.setData('remarks', ''),
+            onSuccess: () => {
+                setConfirmStatusOpen(false);
+                statusForm.setData({
+                    status: '',
+                    findings: '',
+                    remarks: '',
+                    documents: [],
+                });
+            },
+            onError: () => {
+                setConfirmStatusOpen(false);
+            },
         });
     };
 
@@ -266,6 +369,31 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                         </p>
                     </section>
 
+                    {/* Investigation Findings */}
+                    {incident.findings && (
+                        <section className="px-4 py-3">
+                            <h2 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                                Investigation Findings
+                            </h2>
+                            <p className="text-xs leading-relaxed whitespace-pre-wrap sm:text-[13px]">
+                                {incident.findings}
+                            </p>
+                        </section>
+                    )}
+
+                    {/* Admin-Only Investigation Documents */}
+                    {incident.investigation_documents.length > 0 && (
+                        <section className="px-4 py-3">
+                            <div className="mb-2 flex items-center gap-2">
+                                <h2 className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                                    <Lock className="size-3.5" />
+                                    Investigation Documents (Admin Only)
+                                </h2>
+                            </div>
+                            <EvidenceViewer evidences={incident.investigation_documents} />
+                        </section>
+                    )}
+
                     {/* Supporting Evidence */}
                     <section className="px-4 py-3">
                         <h2 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
@@ -357,47 +485,175 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                             </ol>
                         </div>
 
-                        {/* Update Status Action Form */}
-                        <div className="px-4 py-3">
-                            <h3 className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
-                                Update Status
-                            </h3>
-                            {incident.allowed_transitions.length === 0 ? (
-                                <p className="text-muted-foreground text-xs">
-                                    No further status transitions are available.
-                                </p>
-                            ) : (
-                                <form onSubmit={handleStatusSubmit} className="space-y-2.5">
-                                    <FormField
-                                        label="New Status"
-                                        htmlFor="next-status"
-                                        error={statusForm.errors.status}
-                                    >
-                                        <Select
-                                            value={statusForm.data.status}
-                                            onValueChange={(value) =>
-                                                statusForm.setData(
-                                                    'status',
-                                                    value as IncidentStatusValue,
-                                                )
-                                            }
-                                        >
-                                            <SelectTrigger
-                                                id="next-status"
-                                                size="sm"
-                                                className="bg-background w-full text-xs"
+                        {/* Update Status Action Form (hidden once resolved) */}
+                        {!isResolved && incident.allowed_transitions.length > 0 && (
+                            <div className="px-4 py-3">
+                                <div className="mb-2 flex items-center gap-1.5">
+                                    <h3 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                                        {isInvestigating ? 'Resolve Incident' : 'Update Status'}
+                                    </h3>
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <button
+                                                    type="button"
+                                                    aria-label="What each incident status means"
+                                                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                                                >
+                                                    <Info className="size-3.5" />
+                                                </button>
+                                            </TooltipTrigger>
+                                            <TooltipContent
+                                                side="left"
+                                                align="start"
+                                                className="max-w-xs space-y-1.5 p-2.5 text-left text-[11px] leading-snug"
                                             >
-                                                <SelectValue placeholder="Select next status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {incident.allowed_transitions.map((opt) => (
-                                                    <SelectItem key={opt.value} value={opt.value}>
-                                                        {opt.label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </FormField>
+                                                <p className="font-semibold">Status Guide</p>
+                                                <ul className="space-y-1">
+                                                    {STATUS_DESCRIPTIONS.map((item) => (
+                                                        <li key={item.label}>
+                                                            <span className="font-semibold">
+                                                                {item.label}:
+                                                            </span>{' '}
+                                                            {item.description}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </div>
+
+                                <form onSubmit={handleStatusSubmit} className="space-y-2.5">
+                                    {isInvestigating ? (
+                                        <>
+                                            <FormField
+                                                label="Investigation Findings"
+                                                htmlFor="resolution-findings"
+                                                error={statusForm.errors.findings}
+                                            >
+                                                <Textarea
+                                                    id="resolution-findings"
+                                                    rows={3}
+                                                    maxLength={5000}
+                                                    className="bg-background min-h-[84px] text-xs"
+                                                    value={statusForm.data.findings}
+                                                    onChange={(e) =>
+                                                        statusForm.setData(
+                                                            'findings',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Document investigation findings and resolution details..."
+                                                    required
+                                                />
+                                            </FormField>
+
+                                            <FormField
+                                                label="Investigation Documents (Optional)"
+                                                htmlFor="resolution-documents"
+                                                error={statusForm.errors.documents}
+                                            >
+                                                <div className="space-y-2">
+                                                    <input
+                                                        ref={documentInputRef}
+                                                        id="resolution-documents"
+                                                        type="file"
+                                                        multiple
+                                                        accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.pdf,.docx,.txt"
+                                                        onChange={handleDocumentChange}
+                                                        className="sr-only"
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="bg-background h-8 w-full justify-center gap-1.5 text-xs"
+                                                        disabled={
+                                                            statusForm.data.documents.length >= 5
+                                                        }
+                                                        onClick={() =>
+                                                            documentInputRef.current?.click()
+                                                        }
+                                                    >
+                                                        <Upload className="size-3.5" />
+                                                        Attach Documents (
+                                                        {statusForm.data.documents.length}/5)
+                                                    </Button>
+                                                    <p className="text-muted-foreground flex items-center gap-1 text-[11px]">
+                                                        <Lock className="size-3 shrink-0" />
+                                                        Admin only — not visible to the reporting
+                                                        student.
+                                                    </p>
+                                                    {statusForm.data.documents.length > 0 && (
+                                                        <ul className="space-y-1">
+                                                            {statusForm.data.documents.map(
+                                                                (file, idx) => (
+                                                                    <li
+                                                                        key={`${file.name}-${file.size}-${file.lastModified}`}
+                                                                        className="bg-background flex items-center justify-between gap-2 rounded border px-2 py-1 text-[11px]"
+                                                                    >
+                                                                        <span className="flex min-w-0 items-center gap-1.5">
+                                                                            <Paperclip className="text-muted-foreground size-3 shrink-0" />
+                                                                            <span className="truncate">
+                                                                                {file.name}
+                                                                            </span>
+                                                                        </span>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                handleRemoveDocument(
+                                                                                    idx,
+                                                                                )
+                                                                            }
+                                                                            aria-label={`Remove ${file.name}`}
+                                                                            className="text-muted-foreground hover:text-destructive shrink-0"
+                                                                        >
+                                                                            <X className="size-3" />
+                                                                        </button>
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    )}
+                                                </div>
+                                            </FormField>
+                                        </>
+                                    ) : (
+                                        <FormField
+                                            label="New Status"
+                                            htmlFor="next-status"
+                                            error={statusForm.errors.status}
+                                        >
+                                            <Select
+                                                value={statusForm.data.status}
+                                                onValueChange={(value) =>
+                                                    statusForm.setData(
+                                                        'status',
+                                                        value as IncidentStatusValue,
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger
+                                                    id="next-status"
+                                                    size="sm"
+                                                    className="bg-background w-full text-xs"
+                                                >
+                                                    <SelectValue placeholder="Select next status" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {incident.allowed_transitions.map((opt) => (
+                                                        <SelectItem
+                                                            key={opt.value}
+                                                            value={opt.value}
+                                                        >
+                                                            {opt.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </FormField>
+                                    )}
 
                                     <FormField
                                         label="Remarks (Optional)"
@@ -421,14 +677,14 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                                         type="submit"
                                         size="sm"
                                         className="w-full"
-                                        disabled={statusForm.processing || !statusForm.data.status}
+                                        disabled={statusForm.processing || !canSubmitStatus}
                                     >
                                         {statusForm.processing && <Spinner />}
-                                        Update Status
+                                        {isInvestigating ? 'Mark as Resolved' : 'Update Status'}
                                     </Button>
                                 </form>
-                            )}
-                        </div>
+                            </div>
+                        )}
 
                         {/* Status Audit Trail */}
                         <div className="px-4 py-3">
@@ -466,6 +722,58 @@ export default function AdminIncidentShow({ incident, canDeleteRecords }: Props)
                     </div>
                 </aside>
             </div>
+            <AlertDialog
+                open={confirmStatusOpen}
+                onOpenChange={(open) =>
+                    !open && !statusForm.processing && setConfirmStatusOpen(false)
+                }
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base">
+                            {isInvestigating
+                                ? 'Confirm Incident Resolution?'
+                                : 'Confirm Status Update?'}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs leading-relaxed">
+                            {isInvestigating ? (
+                                <>
+                                    This will record your investigation findings and mark report{' '}
+                                    <strong className="font-mono">{incident.reference_code}</strong>{' '}
+                                    as <strong>Resolved</strong>. The report will automatically move
+                                    to the History page and status updates will be locked.
+                                </>
+                            ) : (
+                                <>
+                                    Update report{' '}
+                                    <strong className="font-mono">{incident.reference_code}</strong>{' '}
+                                    status from <strong>{incident.status_label}</strong> to{' '}
+                                    <strong>
+                                        {targetStatusOption?.label ?? statusForm.data.status}
+                                    </strong>
+                                    ?
+                                </>
+                            )}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={statusForm.processing}>
+                            Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={statusForm.processing}
+                            onClick={handleConfirmStatusUpdate}
+                        >
+                            {statusForm.processing
+                                ? 'Updating...'
+                                : isInvestigating
+                                  ? 'Confirm & Resolve'
+                                  : 'Confirm Update'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             <AlertDialog
                 open={deleteDialogOpen}
                 onOpenChange={(open) => !open && !deleting && setDeleteDialogOpen(false)}

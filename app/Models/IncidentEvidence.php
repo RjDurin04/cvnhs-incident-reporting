@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'incident_id',
+    'is_admin_only',
     'disk',
     'path',
     'original_name',
@@ -27,6 +28,7 @@ class IncidentEvidence extends Model
     protected function casts(): array
     {
         return [
+            'is_admin_only' => 'boolean',
             'media_type' => EvidenceMediaType::class,
             'size_bytes' => 'integer',
         ];

@@ -20,7 +20,9 @@ class StudentIncidentIndexQuery
 
         return Incident::query()
             ->where('reporter_id', $student->id)
-            ->withCount('evidences')
+            ->withCount([
+                'evidences' => fn (Builder $query) => $query->where('is_admin_only', false),
+            ])
             ->when(
                 is_string($status) && IncidentStatus::tryFrom($status) !== null,
                 fn (Builder $query) => $query->where('status', $status),

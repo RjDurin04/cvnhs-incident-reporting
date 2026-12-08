@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'occurred_at',
     'location',
     'description',
+    'findings',
     'assigned_to',
     'reviewed_at',
     'resolved_at',

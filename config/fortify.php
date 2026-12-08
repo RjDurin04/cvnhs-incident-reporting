@@ -163,13 +163,11 @@ return [
     'features' => array_values(array_filter([
         Features::resetPasswords(),
         Features::emailVerification(),
-        filter_var(env('AUTH_TWO_FACTOR_ENABLED', false), FILTER_VALIDATE_BOOL)
-            ? Features::twoFactorAuthentication([
-                'confirm' => true,
-                'confirmPassword' => true,
-                // 'window' => 0
-            ])
-            : null,
+        Features::twoFactorAuthentication([
+            'confirm' => true,
+            'confirmPassword' => true,
+            // 'window' => 0
+        ]),
         Features::passkeys([
             'confirmPassword' => true,
         ]),

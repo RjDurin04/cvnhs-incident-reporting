@@ -114,11 +114,15 @@ class IncidentController extends Controller
 
         $nextStatus = IncidentStatus::from($request->validated('status'));
 
+        $documents = $request->file('documents', []);
+
         $updateStatus->execute(
             $incident,
             $nextStatus,
             $request->user(),
             $request->validated('remarks'),
+            $request->validated('findings'),
+            is_array($documents) ? $documents : [],
         );
 
         Inertia::flash('toast', [
