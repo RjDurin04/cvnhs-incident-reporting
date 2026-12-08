@@ -3,6 +3,8 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use App\Support\SecuritySettings;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -181,5 +183,74 @@ class SecurityTest extends TestCase
 
         $this->assertDatabaseMissing('sessions', ['id' => 'other-device-session']);
         $this->assertNotSame('old-remember-token', $user->refresh()->remember_token);
+    }
+
+    public function test_admin_can_toggle_deletion_protection_which_defaults_to_on(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->assertTrue(SecuritySettings::isDeletionProtectionEnabled());
+
+        $this->actingAs($admin)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('security.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/security')
+                ->where('canManageDeletionProtection', true)
+                ->where('deletionProtectionEnabled', true),
+            );
+
+        // Turn OFF
+        $this->actingAs($admin)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->from(route('security.edit'))
+            ->patch(route('security.deletion-protection.update'), ['enabled' => false])
+            ->assertRedirect(route('security.edit'));
+
+        $this->assertFalse(SecuritySettings::isDeletionProtectionEnabled());
+        $this->assertTrue(SecuritySettings::canDeleteRecords());
+
+        $this->assertDatabaseHas('auth_audit_logs', [
+            'event' => 'deletion_protection_updated',
+            'actor_id' => $admin->id,
+            'login_identifier' => 'disabled',
+            'success' => true,
+        ]);
+
+        // Turn back ON
+        $this->actingAs($admin)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->from(route('security.edit'))
+            ->patch(route('security.deletion-protection.update'), ['enabled' => true])
+            ->assertRedirect(route('security.edit'));
+
+        $this->assertTrue(SecuritySettings::isDeletionProtectionEnabled());
+    }
+
+    public function test_non_admin_cannot_toggle_deletion_protection(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $user = User::factory()->create();
+        $user->assignRole('student');
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('security.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canManageDeletionProtection', false),
+            );
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('security.deletion-protection.update'), ['enabled' => false])
+            ->assertForbidden();
+
+        $this->assertTrue(SecuritySettings::isDeletionProtectionEnabled());
     }
 }

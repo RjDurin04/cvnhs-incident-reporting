@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Incident;
 use App\Models\User;
+use App\Support\SecuritySettings;
 
 class IncidentPolicy
 {
@@ -52,5 +53,11 @@ class IncidentPolicy
     public function viewEvidence(User $user, Incident $incident): bool
     {
         return $this->view($user, $incident);
+    }
+
+    public function delete(User $user, Incident $incident): bool
+    {
+        return $user->can(Permission::ManageIncidents->value)
+            && SecuritySettings::canDeleteRecords();
     }
 }

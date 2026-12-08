@@ -29,9 +29,15 @@ type Props = {
         status: string;
     };
     importPreview: CsvImportPreview | null;
+    canDeleteRecords: boolean;
 };
 
-export default function AdminStudentsIndex({ students: paginator, filters, importPreview }: Props) {
+export default function AdminStudentsIndex({
+    students: paginator,
+    filters,
+    importPreview,
+    canDeleteRecords,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status);
     const [createOpen, setCreateOpen] = useState(false);
@@ -163,7 +169,7 @@ export default function AdminStudentsIndex({ students: paginator, filters, impor
                             </Button>
                         </form>
 
-                        <StudentsDataTable students={paginator.data} />
+                        <StudentsDataTable students={paginator.data} canDelete={canDeleteRecords} />
                         <PaginationControls paginator={paginator} />
                     </SectionCardContent>
                 </SectionCard>

@@ -1,4 +1,5 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, router } from '@inertiajs/react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import {
@@ -16,11 +17,16 @@ import PasswordInput from '@/components/password-input';
 import PasswordRequirements, {
     arePasswordRequirementsMet,
 } from '@/components/password-requirements';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { edit } from '@/routes/security';
 
 type Props = {
     passwordRules: string;
+    canManageDeletionProtection: boolean;
+    deletionProtectionEnabled: boolean;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -30,11 +36,26 @@ export default function Security(props: Props) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
+    const [updatingDeletionProtection, setUpdatingDeletionProtection] = useState(false);
     const isPasswordValid = arePasswordRequirementsMet(
         password,
         props.passwordRules,
         passwordConfirmation,
     );
+
+    const handleDeletionProtectionToggle = (nextEnabled: boolean) => {
+        if (updatingDeletionProtection) return;
+
+        setUpdatingDeletionProtection(true);
+        router.patch(
+            SecurityController.updateDeletionProtection.url(),
+            { enabled: nextEnabled },
+            {
+                preserveScroll: true,
+                onFinish: () => setUpdatingDeletionProtection(false),
+            },
+        );
+    };
 
     return (
         <>
@@ -174,6 +195,59 @@ export default function Security(props: Props) {
             />
 
             <ManagePasskeys canManagePasskeys={props.canManagePasskeys} passkeys={props.passkeys} />
+
+            {props.canManageDeletionProtection && (
+                <SectionCard>
+                    <SectionCardHeader
+                        title="Record deletion protection"
+                        description="Control whether Care Center admins are allowed to permanently delete student accounts and incident reports."
+                    />
+                    <SectionCardContent className="space-y-3">
+                        <div className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Label
+                                        htmlFor="deletion-protection-switch"
+                                        className="cursor-pointer text-xs font-semibold sm:text-sm"
+                                    >
+                                        Deletion protection
+                                    </Label>
+                                    {props.deletionProtectionEnabled ? (
+                                        <Badge
+                                            variant="secondary"
+                                            className="gap-1 text-[11px] font-medium"
+                                        >
+                                            <ShieldCheck className="size-3 text-emerald-600" />
+                                            Protected (ON)
+                                        </Badge>
+                                    ) : (
+                                        <Badge
+                                            variant="destructive"
+                                            className="gap-1 text-[11px] font-medium"
+                                        >
+                                            <ShieldAlert className="size-3" />
+                                            Deletion Allowed (OFF)
+                                        </Badge>
+                                    )}
+                                </div>
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    {props.deletionProtectionEnabled
+                                        ? 'Student accounts and incident reports are protected from permanent deletion. Turn this off only when you need to remove records.'
+                                        : 'Admins can currently delete student accounts and incident reports. Turn this back on once you finish removing records.'}
+                                </p>
+                            </div>
+                            <Switch
+                                id="deletion-protection-switch"
+                                checked={props.deletionProtectionEnabled}
+                                disabled={updatingDeletionProtection}
+                                onCheckedChange={handleDeletionProtectionToggle}
+                                aria-label="Toggle deletion protection"
+                                data-test="deletion-protection-switch"
+                            />
+                        </div>
+                    </SectionCardContent>
+                </SectionCard>
+            )}
         </>
     );
 }

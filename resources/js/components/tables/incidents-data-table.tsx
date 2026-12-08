@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Calendar, Eye, Lock, MapPin, Paperclip } from 'lucide-react';
+import { Calendar, Eye, Lock, MapPin, Paperclip, Trash2 } from 'lucide-react';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
 import { IncidentStatusBadge } from '@/components/blocks/incident-status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +19,7 @@ type Props = {
     incidents: IncidentListItem[];
     showReporter?: boolean;
     getDetailHref: (incident: IncidentListItem) => string;
+    onDelete?: (incident: IncidentListItem) => void;
     emptyMessage?: string;
 };
 
@@ -26,6 +27,7 @@ export function IncidentsDataTable({
     incidents,
     showReporter = false,
     getDetailHref,
+    onDelete,
     emptyMessage = 'No incident reports found.',
 }: Props) {
     if (incidents.length === 0) {
@@ -101,17 +103,31 @@ export function IncidentsDataTable({
                                 </div>
                             </div>
 
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="min-h-9 w-full gap-1.5 text-xs"
-                                asChild
-                            >
-                                <Link href={getDetailHref(incident)}>
-                                    <Eye className="size-3.5" />
-                                    View Report Details
-                                </Link>
-                            </Button>
+                            <div className={onDelete ? 'grid grid-cols-2 gap-2' : undefined}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="min-h-9 w-full gap-1.5 text-xs"
+                                    asChild
+                                >
+                                    <Link href={getDetailHref(incident)}>
+                                        <Eye className="size-3.5" />
+                                        View Report Details
+                                    </Link>
+                                </Button>
+                                {onDelete && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive min-h-9 w-full gap-1.5 text-xs"
+                                        onClick={() => onDelete(incident)}
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        Delete
+                                    </Button>
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
                 ))}
@@ -182,17 +198,32 @@ export function IncidentsDataTable({
                                     <IncidentStatusBadge status={incident.status} />
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-7 gap-1 px-2 text-xs"
-                                        asChild
-                                    >
-                                        <Link href={getDetailHref(incident)}>
-                                            <Eye className="size-3.5" />
-                                            View
-                                        </Link>
-                                    </Button>
+                                    <div className="inline-flex items-center justify-end gap-1">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-7 gap-1 px-2 text-xs"
+                                            asChild
+                                        >
+                                            <Link href={getDetailHref(incident)}>
+                                                <Eye className="size-3.5" />
+                                                View
+                                            </Link>
+                                        </Button>
+                                        {onDelete && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive h-7 gap-1 px-2 text-xs"
+                                                onClick={() => onDelete(incident)}
+                                                aria-label={`Delete report ${incident.reference_code}`}
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                Delete
+                                            </Button>
+                                        )}
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))}

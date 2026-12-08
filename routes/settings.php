@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Permission;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -22,6 +23,10 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
     Route::get('settings/security', [SecurityController::class, 'edit'])
         ->middleware(RequirePassword::class)
         ->name('security.edit');
+
+    Route::patch('settings/security/deletion-protection', [SecurityController::class, 'updateDeletionProtection'])
+        ->middleware([RequirePassword::class, 'starter.permission:'.Permission::AccessAdmin->value])
+        ->name('security.deletion-protection.update');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')

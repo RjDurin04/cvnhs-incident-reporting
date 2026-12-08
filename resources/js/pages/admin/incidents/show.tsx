@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     CheckCircle2,
     Circle,
@@ -8,6 +8,7 @@ import {
     MapPin,
     Printer,
     ShieldCheck,
+    Trash2,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +16,16 @@ import { EvidenceViewer } from '@/components/blocks/evidence-viewer';
 import { IncidentCategoryBadge } from '@/components/blocks/incident-category-badge';
 import { IncidentStatusBadge } from '@/components/blocks/incident-status-badge';
 import { FormField } from '@/components/forms/form-field';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -30,6 +41,7 @@ import type { IncidentDetail, IncidentStatusValue } from '@/types';
 
 type Props = {
     incident: IncidentDetail;
+    canDeleteRecords: boolean;
 };
 
 const STATUS_ORDER: Record<IncidentStatusValue, number> = {
@@ -40,12 +52,26 @@ const STATUS_ORDER: Record<IncidentStatusValue, number> = {
     dismissed: 3,
 };
 
-export default function AdminIncidentShow({ incident }: Props) {
+export default function AdminIncidentShow({ incident, canDeleteRecords }: Props) {
     const [headerActionsEl, setHeaderActionsEl] = useState<HTMLElement | null>(null);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
         setHeaderActionsEl(document.getElementById('app-header-actions'));
     }, []);
+
+    const handleDeleteIncident = () => {
+        if (deleting) return;
+
+        setDeleting(true);
+        router.delete(admin.incidents.destroy.url({ incident: incident.reference_code }), {
+            onFinish: () => {
+                setDeleting(false);
+                setDeleteDialogOpen(false);
+            },
+        });
+    };
 
     const statusForm = useForm<{ status: IncidentStatusValue | ''; remarks: string }>({
         status: incident.allowed_transitions[0]?.value ?? '',
@@ -105,23 +131,37 @@ export default function AdminIncidentShow({ incident }: Props) {
             <Head title={`Case ${incident.reference_code} — Care Center`} />
             {headerActionsEl &&
                 createPortal(
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        asChild
-                        className="h-7 gap-1 px-2.5 text-xs"
-                    >
-                        <a
-                            href={admin.incidents.print.url({
-                                incident: incident.reference_code,
-                            })}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                    <div className="flex items-center gap-1.5">
+                        {canDeleteRecords && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive h-7 gap-1 px-2.5 text-xs"
+                                onClick={() => setDeleteDialogOpen(true)}
+                            >
+                                <Trash2 className="size-3" />
+                                Delete
+                            </Button>
+                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-7 gap-1 px-2.5 text-xs"
                         >
-                            <Printer className="size-3" />
-                            Print / PDF
-                        </a>
-                    </Button>,
+                            <a
+                                href={admin.incidents.print.url({
+                                    incident: incident.reference_code,
+                                })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <Printer className="size-3" />
+                                Print / PDF
+                            </a>
+                        </Button>
+                    </div>,
                     headerActionsEl,
                 )}
             <div className="bg-background flex flex-1 flex-col lg:absolute lg:inset-0 lg:flex-row lg:overflow-hidden">
@@ -426,6 +466,34 @@ export default function AdminIncidentShow({ incident }: Props) {
                     </div>
                 </aside>
             </div>
+            <AlertDialog
+                open={deleteDialogOpen}
+                onOpenChange={(open) => !open && !deleting && setDeleteDialogOpen(false)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base">
+                            Delete Incident Report?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs leading-relaxed">
+                            This will permanently delete report{' '}
+                            <strong className="font-mono">{incident.reference_code}</strong> along
+                            with all attached evidence files, status logs, and Care Center notes.
+                            This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            disabled={deleting}
+                            onClick={handleDeleteIncident}
+                        >
+                            {deleting ? 'Deleting...' : 'Delete Report'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }

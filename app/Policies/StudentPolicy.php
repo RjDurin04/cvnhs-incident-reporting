@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\SecuritySettings;
 
 class StudentPolicy
 {
@@ -30,6 +31,8 @@ class StudentPolicy
 
     public function delete(User $user, StudentProfile $student): bool
     {
-        return $user->can(Permission::ManageStudents->value) && $student->user_id !== $user->id;
+        return $user->can(Permission::ManageStudents->value)
+            && $student->user_id !== $user->id
+            && SecuritySettings::canDeleteRecords();
     }
 }

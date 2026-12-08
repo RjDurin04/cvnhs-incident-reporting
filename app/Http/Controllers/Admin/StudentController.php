@@ -17,6 +17,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ImportStudentsCsvRequest;
 use App\Http\Requests\Admin\StoreStudentRequest;
 use App\Models\StudentProfile;
+use App\Support\SecuritySettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,6 +43,7 @@ class StudentController extends Controller
                 'status' => (string) ($filters['status'] ?? ''),
             ],
             'importPreview' => $request->session()->get('student_import_preview'),
+            'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
         ]);
     }
 

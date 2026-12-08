@@ -53,4 +53,21 @@ enum IncidentStatus: string
             self::cases(),
         );
     }
+
+    /**
+     * @return array<int, array{value: string, label: string}>
+     */
+    public static function activeOptions(): array
+    {
+        return array_values(array_map(
+            fn (self $status): array => [
+                'value' => $status->value,
+                'label' => $status->label(),
+            ],
+            array_filter(
+                self::cases(),
+                fn (self $status): bool => $status !== self::Resolved,
+            ),
+        ));
+    }
 }

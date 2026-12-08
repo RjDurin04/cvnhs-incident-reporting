@@ -34,9 +34,10 @@ import type { StudentItem } from '@/types';
 
 type Props = {
     students: StudentItem[];
+    canDelete?: boolean;
 };
 
-export function StudentsDataTable({ students }: Props) {
+export function StudentsDataTable({ students, canDelete = false }: Props) {
     const [resetTarget, setResetTarget] = useState<StudentItem | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<StudentItem | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -144,16 +145,18 @@ export function StudentsDataTable({ students }: Props) {
                                     <Power className="size-3.5" />
                                     {student.status === 'active' ? 'Deactivate' : 'Activate'}
                                 </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive col-span-2 min-h-9 gap-1.5 text-xs"
-                                    onClick={() => setDeleteTarget(student)}
-                                >
-                                    <Trash2 className="size-3.5" />
-                                    Delete Account
-                                </Button>
+                                {canDelete && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive col-span-2 min-h-9 gap-1.5 text-xs"
+                                        onClick={() => setDeleteTarget(student)}
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        Delete Account
+                                    </Button>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
@@ -233,14 +236,18 @@ export function StudentsDataTable({ students }: Props) {
                                                     ? 'Deactivate Account'
                                                     : 'Activate Account'}
                                             </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() => setDeleteTarget(student)}
-                                            >
-                                                <Trash2 className="mr-2 size-3.5" />
-                                                Delete Account
-                                            </DropdownMenuItem>
+                                            {canDelete && (
+                                                <>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem
+                                                        variant="destructive"
+                                                        onClick={() => setDeleteTarget(student)}
+                                                    >
+                                                        <Trash2 className="mr-2 size-3.5" />
+                                                        Delete Account
+                                                    </DropdownMenuItem>
+                                                </>
+                                            )}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>

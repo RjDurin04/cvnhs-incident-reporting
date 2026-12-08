@@ -1,5 +1,5 @@
-import { Head, router } from '@inertiajs/react';
-import { Download, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Download, History, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { PaginationControls } from '@/components/blocks/pagination-controls';
 import {
@@ -8,6 +8,16 @@ import {
     SectionCardHeader,
 } from '@/components/common/section-card';
 import { IncidentsDataTable } from '@/components/tables/incidents-data-table';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -50,6 +60,7 @@ type Props = {
     filters: Filters;
     categories: IncidentCategoryOption[];
     statuses: IncidentStatusOption[];
+    canDeleteRecords: boolean;
 };
 
 export default function AdminIncidentsIndex({
@@ -57,6 +68,7 @@ export default function AdminIncidentsIndex({
     filters,
     categories,
     statuses,
+    canDeleteRecords,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [category, setCategory] = useState(filters.category);
@@ -65,6 +77,21 @@ export default function AdminIncidentsIndex({
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
     const [filterDialogOpen, setFilterDialogOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<IncidentListItem | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const handleDeleteIncident = () => {
+        if (!deleteTarget || deleting) return;
+
+        setDeleting(true);
+        router.delete(admin.incidents.destroy.url({ incident: deleteTarget.reference_code }), {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleting(false);
+                setDeleteTarget(null);
+            },
+        });
+    };
 
     const activeFilterCount = [category, status, anonymity, dateFrom, dateTo].filter(
         (v) => v !== '' && v !== 'all',
@@ -129,7 +156,9 @@ export default function AdminIncidentsIndex({
         router.get(admin.incidents.index.url(), {}, { preserveState: true, replace: true });
     };
 
-    const exportHref = admin.incidents.export.url({ query: buildQuery() });
+    const exportHref = admin.incidents.export.url({
+        query: { ...buildQuery(), scope: 'active' },
+    });
 
     return (
         <>
@@ -141,8 +170,8 @@ export default function AdminIncidentsIndex({
                             Incident Reports
                         </h1>
                         <p className="text-muted-foreground text-[11px]">
-                            Search, filter, triage, print, and export submitted school safety
-                            reports.
+                            Search, filter, triage, print, and export active school safety reports.
+                            Resolved cases are archived in History.
                         </p>
                     </div>
 
@@ -165,6 +194,17 @@ export default function AdminIncidentsIndex({
                             asChild
                             className="h-7 gap-1.5 px-2.5 text-xs"
                         >
+                            <Link href={admin.incidents.history()}>
+                                <History className="size-3.5" />
+                                History
+                            </Link>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-7 gap-1.5 px-2.5 text-xs"
+                        >
                             <a href={exportHref}>
                                 <Download className="size-3.5" />
                                 Export CSV
@@ -176,7 +216,7 @@ export default function AdminIncidentsIndex({
                 {/* Single unified card: compact toolbar + data table fits above the fold */}
                 <SectionCard>
                     <SectionCardHeader
-                        title="Submitted Reports"
+                        title="Active Reports"
                         description={`${paginator.total} matching report(s) · Anonymous reports never match student name/LRN search`}
                     />
                     <SectionCardContent className="space-y-2.5 p-2.5 sm:p-3">
@@ -395,12 +435,44 @@ export default function AdminIncidentsIndex({
                             getDetailHref={(item) =>
                                 admin.incidents.show.url({ incident: item.reference_code })
                             }
+                            onDelete={
+                                canDeleteRecords ? (item) => setDeleteTarget(item) : undefined
+                            }
                             emptyMessage="No incident reports match the current search and filters."
                         />
                         <PaginationControls paginator={paginator} />
                     </SectionCardContent>
                 </SectionCard>
             </div>
+
+            <AlertDialog
+                open={deleteTarget !== null}
+                onOpenChange={(open) => !open && !deleting && setDeleteTarget(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-base">
+                            Delete Incident Report?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription className="text-xs leading-relaxed">
+                            This will permanently delete report{' '}
+                            <strong className="font-mono">{deleteTarget?.reference_code}</strong>{' '}
+                            along with all attached evidence files, status logs, and Care Center
+                            notes. This action cannot be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            disabled={deleting}
+                            onClick={handleDeleteIncident}
+                        >
+                            {deleting ? 'Deleting...' : 'Delete Report'}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }

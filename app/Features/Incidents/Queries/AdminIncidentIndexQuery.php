@@ -17,7 +17,8 @@ class AdminIncidentIndexQuery
      *     status?: ?string,
      *     anonymity?: ?string,
      *     date_from?: ?string,
-     *     date_to?: ?string
+     *     date_to?: ?string,
+     *     scope?: ?string
      * }  $filters
      * @return Builder<Incident>
      */
@@ -29,10 +30,19 @@ class AdminIncidentIndexQuery
         $anonymity = $filters['anonymity'] ?? null;
         $dateFrom = $filters['date_from'] ?? null;
         $dateTo = $filters['date_to'] ?? null;
+        $scope = $filters['scope'] ?? null;
 
         return Incident::query()
             ->with(['reporter'])
             ->withCount('evidences')
+            ->when(
+                $scope === 'active',
+                fn (Builder $query) => $query->where('status', '!=', IncidentStatus::Resolved->value),
+            )
+            ->when(
+                $scope === 'history',
+                fn (Builder $query) => $query->where('status', IncidentStatus::Resolved->value),
+            )
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $like = '%'.addcslashes($search, '%_\\').'%';
 
@@ -74,8 +84,11 @@ class AdminIncidentIndexQuery
                 is_string($dateTo) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1,
                 fn (Builder $query) => $query->whereDate('occurred_at', '<=', $dateTo),
             )
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+            ->when(
+                $scope === 'history',
+                fn (Builder $query) => $query->orderByDesc('resolved_at')->orderByDesc('updated_at')->orderByDesc('id'),
+                fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+            );
     }
 
     /**

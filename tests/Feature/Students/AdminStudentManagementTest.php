@@ -8,6 +8,7 @@ use App\Features\Students\Services\StudentDefaultPasswordService;
 use App\Models\Incident;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\SecuritySettings;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -234,6 +235,26 @@ test('admin can delete a student account while preserving submitted incident rep
         'location' => 'Library',
         'description' => 'Sample incident submitted before account deletion.',
     ]);
+
+    // Blocked by default while deletion protection is ON
+    $this->actingAs($admin)
+        ->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canDeleteRecords', false));
+
+    $this->actingAs($admin)
+        ->delete(route('admin.students.destroy', ['student' => $profile->id]))
+        ->assertForbidden();
+
+    expect(StudentProfile::query()->find($profile->id))->not->toBeNull();
+
+    // Allowed when deletion protection is turned OFF
+    SecuritySettings::setDeletionProtectionEnabled(false, $admin);
+
+    $this->actingAs($admin)
+        ->get(route('admin.students.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('canDeleteRecords', true));
 
     $this->actingAs($admin)
         ->delete(route('admin.students.destroy', ['student' => $profile->id]))

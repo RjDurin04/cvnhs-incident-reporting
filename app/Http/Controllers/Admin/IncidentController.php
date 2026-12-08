@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\IncidentCategory;
 use App\Enums\IncidentStatus;
 use App\Features\Incidents\Actions\AddIncidentNoteAction;
+use App\Features\Incidents\Actions\DeleteIncidentAction;
 use App\Features\Incidents\Actions\UpdateIncidentStatusAction;
 use App\Features\Incidents\Data\IncidentData;
 use App\Features\Incidents\Data\IncidentListItemData;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreIncidentNoteRequest;
 use App\Http\Requests\Admin\UpdateIncidentStatusRequest;
 use App\Models\Incident;
+use App\Support\SecuritySettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,9 +36,13 @@ class IncidentController extends Controller
             'anonymity',
             'date_from',
             'date_to',
+            'scope',
         ]);
 
-        $paginator = $query->execute($filters);
+        $paginator = $query->execute([
+            ...$filters,
+            'scope' => 'active',
+        ]);
 
         return Inertia::render('admin/incidents/index', [
             'incidents' => $paginator->through(
@@ -51,7 +57,41 @@ class IncidentController extends Controller
                 'date_to' => (string) ($filters['date_to'] ?? ''),
             ],
             'categories' => IncidentCategory::options(),
-            'statuses' => IncidentStatus::options(),
+            'statuses' => IncidentStatus::activeOptions(),
+            'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
+        ]);
+    }
+
+    public function history(Request $request, AdminIncidentIndexQuery $query): Response
+    {
+        Gate::authorize('viewAny', Incident::class);
+
+        $filters = $request->only([
+            'search',
+            'category',
+            'anonymity',
+            'date_from',
+            'date_to',
+        ]);
+
+        $paginator = $query->execute([
+            ...$filters,
+            'scope' => 'history',
+        ]);
+
+        return Inertia::render('admin/incidents/history', [
+            'incidents' => $paginator->through(
+                fn (Incident $incident): array => IncidentListItemData::fromModel($incident)->toArray(),
+            ),
+            'filters' => [
+                'search' => (string) ($filters['search'] ?? ''),
+                'category' => (string) ($filters['category'] ?? ''),
+                'anonymity' => (string) ($filters['anonymity'] ?? ''),
+                'date_from' => (string) ($filters['date_from'] ?? ''),
+                'date_to' => (string) ($filters['date_to'] ?? ''),
+            ],
+            'categories' => IncidentCategory::options(),
+            'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
         ]);
     }
 
@@ -61,6 +101,7 @@ class IncidentController extends Controller
 
         return Inertia::render('admin/incidents/show', [
             'incident' => IncidentData::fromModel($incident, isAdminContext: true)->toArray(),
+            'canDeleteRecords' => SecuritySettings::canDeleteRecords(),
         ]);
     }
 
@@ -126,8 +167,27 @@ class IncidentController extends Controller
             'anonymity',
             'date_from',
             'date_to',
+            'scope',
         ]);
 
         return $exporter->stream($filters, $request->user());
+    }
+
+    public function destroy(
+        Request $request,
+        Incident $incident,
+        DeleteIncidentAction $deleteIncident,
+    ): RedirectResponse {
+        Gate::authorize('delete', $incident);
+
+        $wasResolved = $incident->status === IncidentStatus::Resolved;
+        $deleted = $deleteIncident->execute($incident, $request->user());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => sprintf('Incident report %s has been permanently deleted.', $deleted['reference_code']),
+        ]);
+
+        return redirect()->route($wasResolved ? 'admin.incidents.history' : 'admin.incidents.index');
     }
 }

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { FilePlus2, FileText, GraduationCap, LayoutGrid, ShieldAlert } from 'lucide-react';
+import { FilePlus2, FileText, GraduationCap, History, LayoutGrid, ShieldAlert } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -36,6 +36,11 @@ export function AppSidebar() {
                             title: 'Incident Reports',
                             href: admin.incidents.index(),
                             icon: ShieldAlert,
+                        },
+                        {
+                            title: 'History',
+                            href: admin.incidents.history(),
+                            icon: History,
                         },
                     ]
                   : []),

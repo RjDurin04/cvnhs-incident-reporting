@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Shared\RevokeOtherUserSessions;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Support\AuthAudit;
+use App\Support\SecuritySettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -21,9 +24,15 @@ class SecurityController extends Controller
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        $canManageDeletionProtection = $request->user()->can(Permission::AccessAdmin->value);
+
         $props = [
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             'canManagePasskeys' => Features::canManagePasskeys(),
+            'canManageDeletionProtection' => $canManageDeletionProtection,
+            'deletionProtectionEnabled' => $canManageDeletionProtection
+                ? SecuritySettings::isDeletionProtectionEnabled()
+                : true,
             'passkeys' => Features::canManagePasskeys()
                 ? $request->user()
                     ->passkeys()
@@ -80,6 +89,29 @@ class SecurityController extends Controller
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+
+        return back();
+    }
+
+    /**
+     * Toggle admin deletion protection for student accounts and incident reports.
+     */
+    public function updateDeletionProtection(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $validated['enabled'];
+
+        SecuritySettings::setDeletionProtectionEnabled($enabled, $request->user());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $enabled
+                ? 'Deletion protection enabled. Student accounts and incident reports cannot be deleted.'
+                : 'Deletion protection disabled. Admins can now delete student accounts and incident reports.',
+        ]);
 
         return back();
     }

@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
 
             Route::middleware('starter.permission:'.Permission::ManageIncidents->value)->group(function () {
                 Route::get('incidents', [AdminIncidentController::class, 'index'])->name('incidents.index');
+                Route::get('incidents/history', [AdminIncidentController::class, 'history'])->name('incidents.history');
                 Route::get('incidents/export', [AdminIncidentController::class, 'export'])
                     ->middleware('starter.permission:'.Permission::ExportIncidents->value)
                     ->name('incidents.export');
@@ -70,6 +71,8 @@ Route::middleware(['auth', 'verified', 'active', 'password.changed'])->group(fun
                     ->name('incidents.print');
                 Route::get('incidents/{incident:reference_code}/evidence/{evidence}', [AdminIncidentEvidenceController::class, 'show'])
                     ->name('incidents.evidence.show');
+                Route::delete('incidents/{incident:reference_code}', [AdminIncidentController::class, 'destroy'])
+                    ->name('incidents.destroy');
             });
 
             Route::middleware('starter.permission:'.Permission::ManageStudents->value)->group(function () {
